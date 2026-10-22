@@ -36,10 +36,10 @@ function article(item, index, inSaved=false) {
   if(item.creator || item.idea) return ideaArticle(item,index,inSaved);
   const title=item.title_zh || item.title;
   const tags=item.tags || [];
-  return `<article class="article"><span class="article-number">${String(index+1).padStart(2,"0")}</span><div><div class="article-top"><span class="source">${h(item.source_name)}</span>${tags.map(tag=>`<span class="pill ${tag==="business"?"amber":""}">${h(labels[tag])}</span>`).join("")}${item.translation_state?.includes("未完成")?'<span class="pill gray">英文原文</span>':""}${item.source_id==="manual"?'<span class="pill amber">用户提供 · 未核实</span>':""}</div><h3><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(title)} ↗</a></h3><p class="excerpt">${h(item.excerpt_zh ?? item.excerpt) || "订阅源未提供摘要，请打开原文核实。"}</p><div class="article-footer"><span>${h(date(item.published))} · 北京时间</span><span>${h(item.summary_kind || "用户摘录")}</span><button class="text-button ${saved(item.id)?"saved":""}" data-save="${h(item.id)}">${saved(item.id)?"★ 已观察":"☆ 加入观察"}</button>${inSaved?`<button class="text-button" data-note="${h(item.id)}">记录验证</button>`:""}</div>${item.language==="en"?`<details class="original"><summary>原文与翻译说明</summary><p>${h(item.title)}</p><p>${h(item.translation_state || "保留英文原文")}。机器翻译仅供理解，事实以原文为准。</p></details>`:""}${item.related_sources?.length?`<details class="original"><summary>其他来源（${item.related_sources.length}）</summary>${item.related_sources.map(s=>`<p><a href="${h(s.url)}" target="_blank" rel="noopener noreferrer">${h(s.name)} ↗</a></p>`).join("")}</details>`:""}${inSaved&&item.note?`<div class="saved-note">${h(item.note)}</div>`:""}</div></article>`;
+  return `<article class="article"><span class="article-number"></span><div><div class="article-top"><span class="source">${h(item.source_name)}</span>${tags.map(tag=>`<span class="pill ${tag==="business"?"amber":""}">${h(labels[tag])}</span>`).join("")}${item.translation_state?.includes("未完成")?'<span class="pill gray">英文原文</span>':""}${item.source_id==="manual"?'<span class="pill amber">用户提供 · 未核实</span>':""}</div><h3><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(title)} ↗</a></h3><p class="excerpt">${h(item.excerpt_zh ?? item.excerpt) || "订阅源未提供摘要，请打开原文核实。"}</p><div class="article-footer"><span>${h(date(item.published))} · 北京时间</span><span>${h(item.summary_kind || "用户摘录")}</span><button class="text-button ${saved(item.id)?"saved":""}" data-save="${h(item.id)}">${saved(item.id)?"已观察":"加入观察"}</button>${inSaved?`<button class="text-button" data-note="${h(item.id)}">记录验证</button>`:""}</div>${item.language==="en"?`<details class="original"><summary>原文与翻译说明</summary><p>${h(item.title)}</p><p>${h(item.translation_state || "保留英文原文")}。机器翻译仅供理解，事实以原文为准。</p></details>`:""}${item.related_sources?.length?`<details class="original"><summary>其他来源（${item.related_sources.length}）</summary>${item.related_sources.map(s=>`<p><a href="${h(s.url)}" target="_blank" rel="noopener noreferrer">${h(s.name)} ↗</a></p>`).join("")}</details>`:""}${inSaved&&item.note?`<div class="saved-note">${h(item.note)}</div>`:""}</div></article>`;
 }
 function opportunity(card, index) {
-  return `<article class="opportunity"><div class="micro">SIGNAL ${String(index+1).padStart(2,"0")}</div><h3>${h(card.title)}</h3><p>${h(card.hypothesis)}</p><span class="pill">${h(card.status)} · ${h(card.confidence)}</span><details><summary>查看证据与验证动作 →</summary><p><strong>已有线索</strong> · ${h(card.evidence_kind)}</p>${card.evidence.map(item=>`<a class="evidence" href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.title)} ↗<small>${h(item.source)} · ${h(date(item.published))}</small></a>`).join("")}<p><strong>还缺什么</strong><br>${h(card.missing)}</p><p><strong>今天可以做</strong><br>${h(card.action)}</p><p><strong>继续或暂缓的条件</strong><br>${h(card.success)}</p><p>${h(card.time_budget)} · ${h(card.spend)}</p></details></article>`;
+  return `<article class="opportunity"><div class="micro">机会假设</div><h3>${h(card.title)}</h3><p>${h(card.hypothesis)}</p><span class="pill">${h(card.status)} · ${h(card.confidence)}</span><details><summary>查看证据与验证动作 →</summary><p><strong>已有线索</strong> · ${h(card.evidence_kind)}</p>${card.evidence.map(item=>`<a class="evidence" href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.title)} ↗<small>${h(item.source)} · ${h(date(item.published))}</small></a>`).join("")}<p><strong>还缺什么</strong><br>${h(card.missing)}</p><p><strong>今天可以做</strong><br>${h(card.action)}</p><p><strong>继续或暂缓的条件</strong><br>${h(card.success)}</p><p>${h(card.time_budget)} · ${h(card.spend)}</p></details></article>`;
 }
 function dashboard() {
   const report = state.report;
@@ -62,8 +62,10 @@ function legacySourcesView() {
   return `<div class="view-top"><p>优先稳定、公开的信息源。关闭来源后，下次更新生效。</p></div><div class="sources-grid">${state.sources.map(source=>`<article class="source-card"><div class="source-card-top"><h3>${h(source.name)}</h3><label class="toggle"><input type="checkbox" data-source="${h(source.id)}" aria-label="启用${h(source.name)}" ${source.enabled?"checked":""}><span></span></label></div><p>${h(source.kind)} · ${source.language==="en"?"英文 → 中文":"中文"}</p><a href="${h(source.url)}" target="_blank" rel="noopener noreferrer">查看公开订阅源 ↗</a><div class="source-result ${source.status?.ok===false?"error":""}">${!source.enabled?h(source.disabled_reason||"已停用"):source.status?source.status.ok?`采集成功 · ${source.status.count} 条可用内容 · ${h(date(source.status.checked_at))}`:`暂不可用 · ${h(source.status.message)}`:"尚未采集"}</div></article>`).join("")}</div><section class="paper settings-panel"><div class="settings-row"><div><strong>免费英文翻译</strong><p>英文标题与短摘录会发送给 MyMemory 公共翻译服务；本地每日最多使用 4,000 字符。失败或额度不足时保留原文。</p></div><label class="toggle"><input type="checkbox" id="translation-toggle" aria-label="启用免费英文翻译" ${state.settings.translation_enabled?"checked":""}><span></span></label></div></section><section class="paper settings-panel"><strong>当前版本的覆盖范围</strong><p class="muted">已接入公开资讯订阅源与 YouTube 官方博客；尚未自动搜索 YouTube 视频，也未接入抖音、TikTok 热榜。你可以先手动添加这些平台的链接。</p><p class="muted">摘要来自订阅源短摘录，没有调用大模型。排序依据是兴趣相关度与发布时间；不会把它称为全网热度排名。</p><p class="muted">个人配置、收藏、验证笔记和日报保存在本地，均已从 GitHub 提交范围排除。</p></section>`;
 }
 function renderPage() {
-  const headings = {platforms:["从熟悉的平台找原作。","围绕 vibe coding、AI 编程实践与产品验证，先收集，再读懂。"],dashboard:["谁提出了一个值得尝试的新想法？","从本人原作出发，保留依据，再判断能否实践。"],candidates:["先发现，再读懂。","最近 7 天发布 · 今日首次发现单独标记 · 标题不等于观点。"],history:["让变化留下轨迹。","回看过去的日报，识别持续出现的信号。"],saved:["值得观察的，值得验证。","参考样本、观点卡与验证记录都留在这里。"],sources:["好判断，从好来源开始。","配置个人原作、自动发现与本地模型。"]};
+  if(!state)return;
+  const headings = {platforms:["抖音 / B站","实验工具；自动采集依赖浏览器，遇到登录或验证会暂停。"],dashboard:["今日雷达","发现新观点，读到它的依据。"],candidates:["发现候选","最近 7 天的原作线索，等待读取与判断。"],history:["历史日报","沿着时间，回看值得关注的变化。"],saved:["我的观察","留下值得验证的想法，记录你的实践。"],sources:["信息源与设置","管理原作来源、自动发现与本地整理。"]};
   $("#page-title").textContent=headings[view][0];$("#page-subtitle").textContent=headings[view][1];
+  $("#workspace-view").textContent=headings[view][0];
   document.querySelectorAll(".nav-item").forEach(button=>{const active=button.dataset.view===view;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});
   $("#saved-count").textContent=state.saved.length;
   $("#clock").textContent=date(state.now,true)+" · 北京时间";
@@ -73,19 +75,32 @@ function renderPage() {
   if(state.job.running)notices.push(`<div class="notice">${h(state.job.message)}。你可以继续浏览已有日报。</div>`);
   if(state.job.error)notices.push(`<div class="notice warn">${h(state.job.error)}</div>`);
   if((view==="dashboard"||view==="candidates")&&state.report){
-    state.report.warnings.forEach(message=>notices.push(`<div class="notice warn">${h(message)}</div>`));
+    if(state.report.warnings.length)notices.push(`<details class="reading-notice"><summary>阅读说明<span>${state.report.warnings.length} 项提示</span></summary>${state.report.warnings.map(message=>`<p>${h(message)}</p>`).join("")}</details>`);
     if(state.report.partial)notices.push('<div class="notice warn">部分来源采集失败，本期覆盖不完整。请在“信息源与设置”查看详情。</div>');
     if(state.report.translation_error)notices.push('<div class="notice warn">免费翻译暂不可用，部分英文内容保留原文。</div>');
   }
   $("#notice").innerHTML=notices.join("");
   $("#content").innerHTML=({dashboard,candidates:()=>ideasDashboard(true),history:historyView,saved:savedView,sources:sourcesView,platforms:platformsView}[view])();
+  document.querySelectorAll("[data-progress]").forEach(bar=>{bar.style.width=bar.dataset.progress+"%";});
 }
 document.addEventListener("click",async(event)=>{
   const button=event.target.closest("button,a[data-view]");if(!button)return;
   try{
-    if(button.dataset.view){view=button.dataset.view;renderPage();}
+    if(button.id==="nav-toggle"){
+      const expanded=button.getAttribute("aria-expanded")!=="true";
+      button.setAttribute("aria-expanded",String(expanded));
+      button.setAttribute("aria-label",expanded?"关闭导航":"打开导航");
+      $("#sidebar").classList.toggle("is-open",expanded);
+    }
+    if(button.dataset.view){
+      const fromMenu=$("#nav-toggle").getAttribute("aria-expanded")==="true";
+      view=button.dataset.view;renderPage();
+      $("#sidebar").classList.remove("is-open");$("#nav-toggle").setAttribute("aria-expanded","false");$("#nav-toggle").setAttribute("aria-label","打开导航");
+      if(fromMenu)$("#page-title").focus({preventScroll:true});
+      window.scrollTo(0,0);
+    }
     if(button.dataset.filter){filter=button.dataset.filter;renderPage();}
-    if(button.id==="refresh"||button.dataset.action==="refresh"){reportId=null;await api("/api/refresh",{});await load();}
+    if(button.id==="refresh"||button.dataset.action==="refresh"){if(!state){await load();return;}reportId=null;await api("/api/refresh",{});await load();}
     if(button.dataset.report){reportId=button.dataset.report;view="dashboard";await load();}
     if(button.dataset.save){const id=button.dataset.save;const remove=saved(id);await api("/api/save",{id,remove});await load();toast(remove?"已移出观察清单":"已加入观察清单");}
     if(button.dataset.action==="manual")$("#manual-dialog").showModal();
@@ -98,11 +113,17 @@ document.addEventListener("input",event=>{
   search=event.target.value;
   if(state.report?.profile==="creator-ideas-v2"){
     const items=filteredIdeas(view==="candidates");
+    $("#list-count").textContent=items.length+(view==="candidates"?" 条内容":" 张观点");
     $("#article-list").innerHTML=items.length?items.map((item,index)=>ideaArticle(item,index)).join(""):empty("没有匹配的内容","换个筛选条件，或到发现候选继续阅读。");
     return;
   }
   const items=state.report.items.filter(item=>(filter==="all"||item.tags.includes(filter))&&(!search||(item.title_zh+item.title+item.excerpt_zh+item.source_name).toLowerCase().includes(search.toLowerCase())));
   $("#article-list").innerHTML=items.length?items.map((item,index)=>article(item,index)).join(""):empty("没有匹配的内容","换一个关键词或筛选方向试试。");
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&$("#nav-toggle").getAttribute("aria-expanded")==="true"){
+    $("#sidebar").classList.remove("is-open");$("#nav-toggle").setAttribute("aria-expanded","false");$("#nav-toggle").setAttribute("aria-label","打开导航");$("#nav-toggle").focus();
+  }
 });
 document.addEventListener("change",async(event)=>{
   try{

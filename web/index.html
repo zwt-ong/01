@@ -6,30 +6,32 @@
   <meta name="theme-color" content="#0a0a0a">
   <title>01 · 原创观点发现</title>
   <link rel="icon" href="/icon.svg?v=01" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=02">
-  <script defer src="/ideas-ui.js"></script>
+  <link rel="stylesheet" href="/style.css?v=05">
+  <script defer src="/ideas-ui.js?v=05"></script>
   <script defer src="/platforms-ui.js?v=browser-03"></script>
-  <script defer src="/app.js?v=03"></script>
+  <script defer src="/app.js?v=05"></script>
 </head>
 <body>
-  <aside class="sidebar">
-    <a class="brand" href="/" aria-label="01 首页"><img src="/icon.svg?v=01" alt="01" width="42" height="42"><span>01<small>DAILY SIGNALS</small></span></a>
-    <div class="side-label">你的信息工作台</div>
-    <nav aria-label="主导航">
-      <button class="nav-item active" data-view="dashboard"><span class="nav-icon">◎</span>今日雷达<span class="nav-arrow">↗</span></button>
-      <button class="nav-item" data-view="candidates"><span class="nav-icon">↗</span>发现候选</button>
-      <button class="nav-item" data-view="platforms"><span class="nav-icon">＋</span>抖音 / B站</button>
-      <button class="nav-item" data-view="history"><span class="nav-icon">▤</span>历史日报</button>
-      <button class="nav-item" data-view="saved"><span class="nav-icon">☆</span>我的观察<span id="saved-count" class="nav-count">0</span></button>
-      <button class="nav-item" data-view="sources"><span class="nav-icon">⌘</span>信息源与设置</button>
+  <a class="skip-link" href="#content">跳到内容</a>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand-row"><a class="brand" href="/" aria-label="01 首页"><span class="brand-mark">01</span><span class="brand-copy">原创观点<small>个人信息工作台</small></span></a><button id="nav-toggle" class="menu-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="sidebar-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+    <nav id="sidebar-nav" aria-label="主导航">
+      <span class="side-label">阅读空间</span>
+      <button class="nav-item active" data-view="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 10v10"/></svg>今日雷达</button>
+      <button class="nav-item" data-view="candidates"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M8 10.5h5M10.5 8v5"/></svg>发现候选</button>
+      <button class="nav-item" data-view="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>我的观察<span id="saved-count" class="nav-count">0</span></button>
+      <button class="nav-item" data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7M12 8v5l3 2"/></svg>历史日报</button>
+      <span class="side-label nav-group-label">管理</span>
+      <button class="nav-item" data-view="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>信息源与设置</button>
+      <button class="nav-item nav-secondary" data-view="platforms"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>抖音 / B站<span class="nav-hint">实验</span></button>
     </nav>
-    <div class="side-focus"><span class="side-label">关注方向</span><div><i></i>Vibe coding 与个人实践</div><div><i></i>个人 IP 与创业</div><div><i></i>跨领域的新观点</div></div>
-    <div class="side-bottom"><span class="status-dot"></span>本地运行 · 数据留在你的电脑<small>每日 00:00 更新 · 北京时间</small><span class="version">V0.4 / 视频原文与转写</span></div>
+    <div class="side-focus"><span class="side-label">正在关注</span><div>Vibe coding 与个人实践</div><div>个人 IP 与创业</div><div>跨领域的新观点</div></div>
+    <div class="side-bottom"><span class="status-dot"></span>本地运行<small>每日 00:00 · 北京时间</small><span class="version">01 / 从原作到实践</span></div>
   </aside>
   <main>
-    <header class="topbar"><div><span class="topbar-label">个人情报工作台</span><span id="clock"></span></div><span class="local-tag">● 免费版</span></header>
+    <header class="topbar"><span class="topbar-label">个人工作台 <span class="breadcrumb-divider">/</span> <span id="workspace-view">今日雷达</span></span><div class="topbar-meta"><span id="clock"></span><span class="local-tag"><span class="status-dot"></span>仅在本地</span></div></header>
     <div class="main-inner">
-      <section class="page-heading"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h1 id="page-title">先看到变化，再验证机会。</h1><p id="page-subtitle">把 AI、创作与商业信号，整理成值得你行动的线索。</p></div><button id="refresh" class="button primary"><span>↻</span><span id="refresh-label">更新日报</span></button></section>
+      <section class="page-heading"><div><h1 id="page-title" tabindex="-1">今日雷达</h1><p id="page-subtitle">发现新观点，读到它的依据。</p></div><button id="refresh" class="button primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg><span id="refresh-label">更新日报</span></button></section>
       <div id="notice" role="status" aria-live="polite"></div>
       <div id="content"><div class="empty loading">正在读取 01…</div></div>
       <footer class="footer"><span>每条内容都有出处，每个机会都需要验证。</span><span>先发现 · 再判断 · 小步试验</span></footer>
