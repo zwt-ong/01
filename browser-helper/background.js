@@ -1,6 +1,7 @@
 /* Resumable queue, normal pages only. No requests to platform APIs. */
 // Inject the complete function on each read; page navigation can replace the document.
 importScripts('page-reader.js');
+importScripts('recorder.js');
 const BASE='http://127.0.0.1:8765';
 let busy=false;
 const day=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10);
@@ -21,7 +22,8 @@ async function api(path,value) {
 }
 async function ensureAlarm() {if(!(await chrome.alarms.get('01-tick')))await chrome.alarms.create('01-tick',{periodInMinutes:1});}
 async function start() {
-  const {run:old}=await chrome.storage.local.get('run');
+  const {run:old,recording}=await chrome.storage.local.get(['run','recording']);
+  if(recording?.state==='recording'&&Date.now()-recording.started<1500000)throw new Error('当前作品音频还在录制，请先等待或停止录制');
   if(busy||old&&['running','paused'].includes(old.phase))throw new Error('本轮尚未结束，请继续、跳过或停止');
   const data=await api('/api/browser-jobs');
   const tasks=data.jobs.filter(job=>allowedUrl(job.url));
@@ -78,6 +80,7 @@ async function tick() {
   if(busy)return;busy=true;
   try {
     let {run,dailyEnabled,lastDay}=await chrome.storage.local.get(['run','dailyEnabled','lastDay']);
+    await api('/api/browser-status',{runtime:true,phase:run?.phase||'idle',daily_enabled:!!dailyEnabled,version:'0.2.0'}).catch(()=>{});
     if(!run||run.phase==='complete'||run.phase==='stopped') {
       if(dailyEnabled&&lastDay!==day()) {busy=false;await start();}
       return;
@@ -124,6 +127,27 @@ async function tick() {
   } finally {busy=false;}
 }
 async function command(message) {
+  if(message.action==='stopAudio') {
+    const {recording}=await chrome.storage.local.get('recording');
+    if(recording?.state==='recording') {
+      try{await chrome.scripting.executeScript({target:{tabId:recording.tabId},func:()=>document.querySelector('[data-01-recording]')?.dispatchEvent(new Event('01-stop-recording'))});}catch{}
+      recording.state='failed';recording.message='已停止音频录制；不完整音频不生成观点卡';await chrome.storage.local.set({recording});
+    }
+  }
+  if(message.action==='record') {
+    const {run,recording}=await chrome.storage.local.get(['run','recording']);
+    if(run&&['running','paused'].includes(run.phase))throw new Error('请先完成或停止采集队列，再转写当前作品');
+    if(recording&&Date.now()-recording.started<1500000&&recording.state==='recording')throw new Error('已有作品正在录制');
+    const tabs=await chrome.tabs.query({active:true,lastFocusedWindow:true});const tab=tabs[0];
+    if(!tab||!allowedUrl(tab.url)||new URL(tab.url).hostname!=='www.douyin.com'||!/^\/video\/\d{8,30}$/.test(new URL(tab.url).pathname))throw new Error('请先在浏览器打开一条抖音作品，再点击转写');
+    const result=await readTab(tab.id);if(result.blocked||!result.items.length)throw new Error(result.error||'作品尚未加载');
+    const info=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{const v=[...document.querySelectorAll('video')].find(v=>v.getClientRects().length&&v.duration>0);return {duration:v?.duration};}});
+    const added=await api('/api/browser-import',{items:[result.items[0]]});
+    const response=await api('/api/browser-audio-start',{item_id:added.item_ids[0],duration:info[0]?.result?.duration});
+    await chrome.storage.local.set({recording:{id:response.recording_id,tabId:tab.id,url:tab.url,started:Date.now(),state:'recording',message:'从头播放并录制当前作品音频，请保持页面打开；不使用麦克风。'}});
+    try{await chrome.scripting.executeScript({target:{tabId:tab.id},func:recordRadarAudio,args:[response.recording_id]});}
+    catch(error){await chrome.storage.local.set({recording:{state:'failed',message:'未能启动录制，请稍后重试'}});throw error;}
+  }
   if(message.action==='pair') {
     if(!/^[A-Za-z0-9_-]{40,60}$/.test(message.token||''))throw new Error('配对码格式无效');
     await chrome.storage.local.set({pairToken:message.token});await api('/api/browser-jobs');
@@ -148,6 +172,19 @@ chrome.alarms.onAlarm.addListener(a=>{if(a.name==='01-tick')tick();});
 chrome.runtime.onStartup.addListener(()=>ensureAlarm());
 chrome.runtime.onInstalled.addListener(()=>ensureAlarm());
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(['audioChunk','audioError'].includes(message.action)) {
+    (async()=>{
+      const {recording}=await chrome.storage.local.get('recording');
+      if(sender.id!==chrome.runtime.id||sender.frameId!==0||sender.tab?.id!==recording?.tabId||sender.url!==recording?.url||message.recording_id!==recording?.id)throw new Error('录制页面不匹配');
+      if(message.action==='audioError'){recording.state='failed';recording.message=message.message.slice(0,150);}
+      else {
+        await api('/api/browser-audio',message);
+        recording.message=message.final?(message.failed?'录制中断，请重试':'音频已送达本机，正在转写；到01的“我的观察”查看'): `正在录制 ${Math.floor(message.position||0)} 秒，请保持原作页面打开`;
+        if(message.final)recording.state=message.failed?'failed':'transcribing';
+      }
+      await chrome.storage.local.set({recording});return {ok:true};
+    })().then(reply,error=>reply({error:error.message}));return true;
+  }
   if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('popup.html'))return false;
   command(message).then(reply,error=>reply({error:error.message}));return true;
 });

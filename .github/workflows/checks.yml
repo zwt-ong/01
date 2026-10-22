@@ -20,7 +20,9 @@ jobs:
       - run: node tests/frontend-smoke.cjs
       - run: node --check browser-helper/background.js
       - run: node --check browser-helper/page-reader.js
+      - run: node --check browser-helper/recorder.js
       - run: node --check browser-helper/popup.js
       - run: node tests/browser-helper.cjs
+      - run: node tests/recorder.cjs
 permissions:
   contents: read

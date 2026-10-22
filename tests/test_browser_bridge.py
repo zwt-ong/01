@@ -119,5 +119,5 @@ class BrowserApiTests(unittest.TestCase):
         with self.request("/api/browser-pair",{"extension_id":EXTENSION},{"X-Radar-Token":app.TOKEN}) as r:self.assertIn("token",json.load(r))
         with self.request("/browser-helper.zip") as r:
             archive=zipfile.ZipFile(io.BytesIO(r.read()))
-        self.assertEqual(len(archive.namelist()),7)
+        self.assertEqual(len(archive.namelist()),8)
         self.assertFalse(any("data/" in name or "config.local" in name for name in archive.namelist()))

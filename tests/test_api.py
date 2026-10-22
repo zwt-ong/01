@@ -14,6 +14,15 @@ from radar import core
 
 
 class ApiTests(unittest.TestCase):
+    def test_transcript_body_is_not_exposed_in_state_and_external_audio_cannot_be_submitted(self):
+        from radar import transcripts
+        transcripts.save('test', {'state':'ready','body':'TEST_PRIVATE_TRANSCRIPT','timed_text':[{'text':'TEST_PRIVATE_TRANSCRIPT','start':0,'end':10}], 'source_url':'https://www.youtube.com/watch?v=abcdefghijk'})
+        with self.request('/api/state') as response:
+            raw=response.read().decode()
+            self.assertNotIn('TEST_PRIVATE_TRANSCRIPT',raw)
+            self.assertIn('transcripts',raw)
+        with self.assertRaises(urllib.error.HTTPError) as error:self.request('/api/browser-audio',{'recording_id':'a'*32,'seq':0,'audio':'AA=='})
+        self.assertEqual(error.exception.code,403);error.exception.close()
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("RADAR_TEST_TMP"))
         self.root = Path(self.tmp.name)

@@ -15,12 +15,33 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from radar.core import ROOT, collect_report, config, connection, get_report, now, report_list, report_markdown, save_config, saved_items, add_manual
-from radar import ideas, platforms, browser_bridge
+from radar import ideas, platforms, browser_bridge, transcripts
+from radar.core import LOCK
 
 JOB = {"running": False, "message": "尚未更新", "error": ""}
 JOB_LOCK = threading.Lock()
 STOP = threading.Event()
 TOKEN = secrets.token_urlsafe(24)
+
+
+def start_video_job(identifier):
+    with connection() as db:
+        if not db.execute("SELECT 1 FROM items WHERE id=?", (identifier,)).fetchone(): raise ValueError("内容不存在")
+    with JOB_LOCK:
+        if JOB["running"]: return False
+        JOB.update(running=True, message="正在获取字幕 / 转写", error="")
+    def run():
+        try:
+            with LOCK:
+                transcripts.summarize(identifier, lambda message: JOB.update(message=message), force=True)
+            JOB["message"] = "视频文本处理完成，正在更新日报"
+        except Exception as error:
+            JOB.update(error=str(error)[:180], message="视频暂未形成观点卡，请查看候选原因")
+        finally:
+            JOB["running"] = False
+        if not JOB["error"]: start_job()
+    threading.Thread(target=run, daemon=True).start()
+    return True
 
 
 def start_job(scheduled=False):
@@ -66,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         origin = self.headers.get("Origin")
-        if urllib.parse.urlsplit(self.path).path in ("/api/browser-jobs", "/api/browser-import", "/api/browser-status", "/api/browser-finish") and origin and origin == browser_bridge.pairing().get("origin"):
+        if urllib.parse.urlsplit(self.path).path in ("/api/browser-jobs", "/api/browser-import", "/api/browser-status", "/api/browser-finish", "/api/browser-audio-start", "/api/browser-audio") and origin and origin == browser_bridge.pairing().get("origin"):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Cache-Control", "no-store")
@@ -95,6 +116,7 @@ class Handler(BaseHTTPRequestHandler):
                               "settings": {k: cfg[k] for k in ("timezone", "update_hour", "max_items", "translation_enabled")},
                               "discovery": {"enabled": cfg.get("youtube_discovery_enabled", False), "configured": bool(cfg.get("youtube_api_key")), "queries": cfg.get("discovery_queries", [])},
                               "analysis": {"enabled": cfg.get("local_model_enabled", False), "model": cfg.get("local_model", "qwen3:4b")},
+                              "transcripts": transcripts.status(),
                               "platforms": {**platforms.workbench(cfg), "browser": browser_bridge.public_state()},
                               "blocked_creators": [{"id": row[0]} for row in self.blocked()],
                               "job": dict(JOB), "token": TOKEN, "now": now().isoformat()})
@@ -107,7 +129,10 @@ class Handler(BaseHTTPRequestHandler):
         if path.path == "/api/review":
             with connection() as db:
                 row = db.execute("SELECT payload FROM idea_reviews WHERE item_id=?", (query.get("id", [""])[0],)).fetchone()
-            return self.send({"review": json.loads(row[0]) if row else {}})
+            review = json.loads(row[0]) if row else {}
+            text = transcripts.states().get(query.get("id", [""])[0], {})
+            if not review.get("body") and text.get("state") == "ready": review["body"] = text["body"][:14000]
+            return self.send({"review": review})
         if path.path == "/api/export":
             report = get_report(query.get("report", [None])[0])
             if not report:
@@ -116,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.path == "/browser-helper.zip":
             buffer = io.BytesIO()
             with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-                for name in ("manifest.json", "page-reader.js", "background.js", "popup.html", "popup.js", "popup.css", "README.md"):
+                for name in ("manifest.json", "page-reader.js", "background.js", "recorder.js", "popup.html", "popup.js", "popup.css", "README.md"):
                     archive.write(ROOT / "browser-helper" / name, "01-browser-helper/" + name)
             return self.send(buffer.getvalue(), kind="application/zip", attachment="01-browser-helper.zip")
         if path.path == "/browser-helper-guide":
@@ -130,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         origin = self.headers.get("Origin")
-        if not self.valid_host() or not origin or origin != browser_bridge.pairing().get("origin") or urllib.parse.urlsplit(self.path).path not in ("/api/browser-jobs", "/api/browser-import", "/api/browser-status", "/api/browser-finish"):
+        if not self.valid_host() or not origin or origin != browser_bridge.pairing().get("origin") or urllib.parse.urlsplit(self.path).path not in ("/api/browser-jobs", "/api/browser-import", "/api/browser-status", "/api/browser-finish", "/api/browser-audio-start", "/api/browser-audio"):
             return self.send({"error": "未配对的浏览器请求"}, 403)
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", origin)
@@ -140,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         bridge_path = urllib.parse.urlsplit(self.path).path
-        if bridge_path in ("/api/browser-import", "/api/browser-status", "/api/browser-finish"):
+        if bridge_path in ("/api/browser-import", "/api/browser-status", "/api/browser-finish", "/api/browser-audio-start", "/api/browser-audio"):
             if not self.valid_host() or not browser_bridge.authorized(self.headers.get("X-01-Browser-Token"), self.headers.get("Origin")):
                 return self.send({"error": "浏览器助手尚未配对"}, 403)
             try:
@@ -150,6 +175,21 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(value, dict): raise ValueError("请求格式无效")
                 if bridge_path == "/api/browser-import": return self.send(browser_bridge.ingest(value))
                 if bridge_path == "/api/browser-status": return self.send(browser_bridge.status(value))
+                if bridge_path == "/api/browser-audio-start": return self.send(transcripts.begin_recording(value))
+                if bridge_path == "/api/browser-audio":
+                    result = transcripts.recording_chunk(value)
+                    if result["transcribe"]:
+                        def finish():
+                            identifier = transcripts.finish_recording(result["recording_id"])
+                            # A user-selected old reference may not be in the current seven-day report.
+                            # It still gets a card in Saved when sufficient audio text is available.
+                            if transcripts.states().get(identifier, {}).get("state") == "ready":
+                                try:
+                                    with LOCK: transcripts.summarize(identifier)
+                                except Exception: pass
+                            start_job()
+                        threading.Thread(target=finish, daemon=True).start()
+                    return self.send(result)
                 return self.send({"started": start_job()}, 202)
             except (ValueError, TypeError, KeyError) as error:
                 return self.send({"error": str(error)}, 400)
@@ -170,6 +210,8 @@ class Handler(BaseHTTPRequestHandler):
             path = urllib.parse.urlsplit(self.path).path
             if path == "/api/refresh":
                 return self.send({"started": start_job()}, 202)
+            if path == "/api/video-process":
+                return self.send({"started": start_video_job(value.get("id"))}, 202)
             if path == "/api/save":
                 with connection() as db:
                     if not db.execute("SELECT 1 FROM items WHERE id=?", (value.get("id"),)).fetchone():
@@ -209,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not source:
                         raise ValueError("信息源不存在")
                     source["enabled"] = bool(value.get("enabled"))
-                for name in ("youtube_discovery_enabled", "local_model_enabled"):
+                for name in ("youtube_discovery_enabled", "local_model_enabled", "video_text_enabled"):
                     if name in value:
                         if not isinstance(value[name], bool):
                             raise ValueError("设置格式无效")

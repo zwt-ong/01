@@ -9,10 +9,12 @@
   "youtube_discovery_enabled": true,
   "youtube_api_key": "",
   "local_model_enabled": false,
+  "video_text_enabled": false,
+  "video_text_limit": 6,
   "local_model": "qwen3:4b",
   "platform_queries": ["vibe coding", "AI编程 复盘", "独立开发 实战"],
   "creator_watchlist": [],
-  "discovery_queries": ["AI 我的实验 新方法", "人工智能 个人 创业 实践", "个人IP 我的方法", "新观点 为什么 实践", "AI my experiment lessons", "creator business how I built"],
+  "discovery_queries": ["vibe coding experiment", "AI coding retrospective", "vibe coding 实战", "AI 编程 复盘", "独立开发 产品 验证", "creator business experiment"],
   "sources": [
     {"id":"simon-essays","name":"Simon Willison · 个人文章","creator":"Simon Willison","url":"https://simonwillison.net/atom/entries/","language":"en","kind":"个人原始博客","role":"personal","focus":[],"enabled":true},
     {"id":"zhangxinxu","name":"张鑫旭 · 个人实践","creator":"张鑫旭","url":"https://www.zhangxinxu.com/wordpress/feed/","language":"zh","kind":"个人原始博客","role":"personal","focus":[],"enabled":true},

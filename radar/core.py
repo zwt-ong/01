@@ -46,6 +46,7 @@ def connection():
         CREATE TABLE IF NOT EXISTS idea_reviews (item_id TEXT PRIMARY KEY, payload TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS creator_preferences (creator_id TEXT PRIMARY KEY, blocked INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS discovery_cache (id TEXT PRIMARY KEY, created TEXT NOT NULL, payload TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS video_text (item_id TEXT PRIMARY KEY, payload TEXT NOT NULL);
     """)
     try:
         with db:
@@ -416,6 +417,13 @@ def saved_items():
                 review = json.loads(review_row[0])
                 item["idea"] = {key: value for key, value in review.items() if key not in ("body", "creator", "creator_id", "primary_confirmed")}
                 item["creator"] = review.get("creator", item.get("creator", "待核对"))
+                item["primary_confirmed"] = review.get("primary_confirmed", item.get("primary_confirmed", False))
+            text_row = db.execute("SELECT payload FROM video_text WHERE item_id=?", (item["id"],)).fetchone()
+            if text_row:
+                from radar import transcripts
+                text = json.loads(text_row[0])
+                item["transcript"] = transcripts.public(text)
+                item["analysis_status"] = text.get("analysis_error") or text.get("message", "待整理")
             result.append({**item, "title_zh": translated[0] if translated else item["title"], "note": row[1], "saved_at": row[2]})
         return result
 

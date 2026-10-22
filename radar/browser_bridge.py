@@ -101,9 +101,14 @@ def ingest(value):
                     item.update(creator_url=old["creator_url"], creator_id=old["creator_id"])
             item["first_seen"] = ideas.observe(db, item, seen)
             db.execute("INSERT OR REPLACE INTO items VALUES (?,?,?)", (item["id"], item["published"], json.dumps(item, ensure_ascii=False)))
-    return {"received": len(items), "with_original_time": sum(i["timestamp_kind"] == "published" for i in items)}
+    return {"received": len(items), "item_ids": [i["id"] for i in items], "with_original_time": sum(i["timestamp_kind"] == "published" for i in items)}
 
 def status(value):
+    if value.get("runtime") is True:
+        result = {"id": "browser-runtime", "checked": core.now().isoformat(), "daily_enabled": value.get("daily_enabled") is True,
+                  "phase": core.clean(str(value.get("phase", "")), 20), "version": core.clean(str(value.get("version", "")), 20)}
+        with core.connection() as db: db.execute("INSERT OR REPLACE INTO source_status VALUES (?,?)", (result["id"], json.dumps(result)))
+        return {"ok": True}
     platform = value.get("platform")
     if platform not in SOURCE_IDS or not isinstance(value.get("ok"), bool): raise ValueError("采集状态无效")
     count = value.get("count", 0)
@@ -115,7 +120,8 @@ def status(value):
 
 def public_state():
     with core.connection() as db:
-        rows = [json.loads(row[0]) for row in db.execute("SELECT payload FROM items ORDER BY published DESC LIMIT 500")]
+        rows = [json.loads(row[0]) for row in db.execute("SELECT payload FROM items WHERE json_extract(payload,'$.source_id') IN ('browser-bilibili','browser-douyin') ORDER BY published DESC LIMIT 60")]
         statuses = [json.loads(row[0]) for row in db.execute("SELECT payload FROM source_status WHERE id IN ('browser-bilibili','browser-douyin')")]
-    return {"paired": bool(pairing().get("token")), "origin": pairing().get("origin", ""), "statuses": statuses,
+        runtime = db.execute("SELECT payload FROM source_status WHERE id='browser-runtime'").fetchone()
+    return {"paired": bool(pairing().get("token")), "origin": pairing().get("origin", ""), "statuses": statuses, "runtime": json.loads(runtime[0]) if runtime else {},
             "items": [row for row in rows if row.get("source_id") in SOURCE_IDS.values()][:60], "prototype": True}
