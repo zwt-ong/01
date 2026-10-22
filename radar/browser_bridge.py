@@ -7,7 +7,7 @@ import secrets
 import threading
 import urllib.parse
 from datetime import timedelta
-from radar import core, ideas, platforms
+from radar import core, ideas, platforms, transcripts
 
 LOCK = threading.Lock()
 SOURCE_IDS = {"B站": "browser-bilibili", "抖音": "browser-douyin"}
@@ -47,7 +47,9 @@ def jobs():
             result.append({"kind": "creator", "platform": "B站", "url": author["bilibili_url"], "creator": author["name"]})
         if author.get("douyin_url"):
             result.append({"kind": "creator", "platform": "抖音", "url": author["douyin_url"], "creator": author["name"]})
-    return {"jobs": result, "detail_limit": 20, "items_per_page": 8}
+    audio_states = {key: {"state": value.get("state"), "message": value.get("message", "")} for key, value in transcripts.states().items() if value.get("source_url", "").startswith("https://www.douyin.com/video/")}
+    return {"jobs": result, "detail_limit": 20, "items_per_page": 8,
+            "auto_audio": cfg.get("video_text_enabled", False), "audio_limit": 3, "audio_max_seconds": 600, "audio_states": audio_states}
 
 def normalize(row):
     if not isinstance(row, dict): raise ValueError("作品资料格式无效")
@@ -101,7 +103,24 @@ def ingest(value):
                     item.update(creator_url=old["creator_url"], creator_id=old["creator_id"])
             item["first_seen"] = ideas.observe(db, item, seen)
             db.execute("INSERT OR REPLACE INTO items VALUES (?,?,?)", (item["id"], item["published"], json.dumps(item, ensure_ascii=False)))
-    return {"received": len(items), "item_ids": [i["id"] for i in items], "with_original_time": sum(i["timestamp_kind"] == "published" for i in items)}
+    _, blocked = ideas.reviews_and_blocks()
+    cached = transcripts.states()
+    cfg = core.config()
+    audio_tasks = []
+    for item in items:
+        if not cfg.get("video_text_enabled") or item["platform"] != "抖音": continue
+        if item.get("duration_seconds") and item["duration_seconds"] > 600: continue
+        selected, _ = ideas.candidate(item, core.now()-timedelta(days=7), core.now(), blocked)
+        title = re.sub(r"#\S+", "", item["title"])
+        followed = any(a.get("douyin_url") and a["douyin_url"].rstrip("/") == item.get("creator_url", "").rstrip("/") for a in cfg.get("creator_watchlist", []))
+        if not selected or not (followed or re.search(r"vibe\s*coding|AI\s*编程|Codex|Cursor|Claude|独立开发|AI.{0,8}(?:实战|实验|复盘)|AI\s*agent", title, re.I)): continue
+        previous = cached.get(item["id"], {})
+        checked = core.parse_date(previous.get("checked"))
+        if previous.get("state") in ("ready", "recording", "transcribing"): continue
+        if previous.get("state") == "unavailable" and checked and core.now()-checked < timedelta(hours=24): continue
+        audio_tasks.append(item["id"])
+    return {"received": len(items), "item_ids": [i["id"] for i in items], "audio_tasks": audio_tasks,
+            "with_original_time": sum(i["timestamp_kind"] == "published" for i in items)}
 
 def status(value):
     if value.get("runtime") is True:
@@ -111,6 +130,15 @@ def status(value):
         return {"ok": True}
     platform = value.get("platform")
     if platform not in SOURCE_IDS or not isinstance(value.get("ok"), bool): raise ValueError("采集状态无效")
+    if value.get("audio_error") is True:
+        with core.connection() as db:
+            row = db.execute("SELECT payload FROM items WHERE id=?", (str(value.get("item_id", ""))[:50],)).fetchone()
+        if not row: raise ValueError("音轨任务对应作品不存在")
+        item = json.loads(row[0])
+        if item.get("platform") != platform or platform != "抖音": raise ValueError("音轨任务平台不一致")
+        previous = transcripts.states().get(item["id"], {})
+        if previous.get("state") != "ready":
+            transcripts.save(item["id"], {"state": "unavailable", "source_url": item["url"], "message": core.clean(value.get("message", "音轨读取未完成"), 160)})
     count = value.get("count", 0)
     if not isinstance(count, int) or isinstance(count, bool) or not 0 <= count <= 1000: raise ValueError("数量无效")
     result = {"id": SOURCE_IDS[platform], "name": platform + "浏览器采集", "ok": value["ok"], "count": count,

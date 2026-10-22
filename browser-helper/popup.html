@@ -1,1 +1,13 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>01 采集助手</title><link rel="stylesheet" href="popup.css"><body><h1>01</h1><p>中文原作采集助手 · 0.2.0 测试版</p><p>扩展 ID：<code id="identifier"></code></p><label>从本地 01 复制的配对码<input id="token" type="password" autocomplete="off"></label><button id="pair">配对本地 01</button><p id="status" role="status"></p><button id="record">转写当前抖音作品（从头播放）</button><p id="audio-status" role="status"></p><button id="stopAudio">停止当前音频录制</button><button id="run">开始一轮采集</button><button id="open">打开需要处理的页面</button><button id="resume">验证完成，继续采集</button><button id="skip">跳过当前页面，继续其他任务</button><label><input type="checkbox" id="daily">每日北京时间 00:00 开始；浏览器重开后补采</label><button id="stop">停止并关闭每日任务</button><p>浏览器和 01 需要运行。每分钟处理一个页面，每平台每轮最多读取 10 条详情。遇到登录或验证暂停。没有原始时间不进入近期日报，B站字幕/音轨由本机01处理。抖音转写需打开具体作品后点击上方按钮，保持原作页面打开至播放结束，不录制麦克风；关闭页面会导致录制不完整。</p><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>01 采集助手</title><link rel="stylesheet" href="popup.css">
+<body><h1>01</h1><p>自动检索与观点整理 · 0.3.0 测试版</p>
+<button id="run">开始一轮自动检索与整理</button>
+<label><input type="checkbox" id="daily">每日北京时间 00:00 自动开始；重开浏览器后补采</label>
+<p id="status" role="status"></p><p id="audio-status" role="status"></p>
+<button id="open">打开需要登录或验证的页面</button><button id="resume">验证完成，继续自动任务</button>
+<button id="skip">跳过当前页面，自动继续</button><button id="stop">停止本轮及每日自动任务</button>
+<p>自动搜索 → 读取新作品 → 音轨转写 → 观点整理。需保持浏览器和01运行；音轨处理会切换到作品页播放，不使用麦克风。遇登录或验证暂停。</p>
+<p>每平台每轮最多读取10条详情；抖音每轮最多自动转写3条、每条10分钟以内的近期相关作品。无原始时间、旧内容、已完成内容不自动重复转写。</p>
+<details><summary>补充一条当前作品（可选）</summary><p>日常发现请使用上方自动任务。这里用于额外保存参考样本，支持抖音弹层与独立作品页。</p><button id="record">补充转写当前抖音作品（从头播放）</button><button id="stopAudio">停止当前音频录制</button></details>
+<details><summary>配对设置（首次使用）</summary><p>扩展 ID：<code id="identifier"></code></p><label>从本地01复制的配对码<input id="token" type="password" autocomplete="off"></label><button id="pair">配对本地01</button></details>
+<script src="popup.js"></script></body></html>

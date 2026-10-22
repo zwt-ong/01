@@ -8,6 +8,7 @@ from unittest.mock import patch
 from radar import core, ideas, transcripts
 
 ITEM = {"id":"video", "url":"https://www.douyin.com/video/7695774571525410074", "title":"我的AI编程实验", "creator":"测试上传者", "creator_id":"douyin:test", "platform":"抖音", "source_id":"browser-douyin", "published":"2026-10-20T12:00:00+08:00", "primary_confirmed":False}
+FETCH_ITEM = {**ITEM, "url":"https://www.bilibili.com/video/BV17VJk6AEg7/", "platform":"B站"}
 
 
 class VideoTextTests(unittest.TestCase):
@@ -42,9 +43,10 @@ class VideoTextTests(unittest.TestCase):
         self.assertTrue(transcripts.valid_media('https://x.bilivideo.com/audio','B站'))
     def test_success_is_cached_and_private_body_is_not_public(self):
         value=self.ready()
+        value['source_url']=FETCH_ITEM['url']
         with patch.object(transcripts,'acquire',return_value=value) as acquire:
-            transcripts.process([ITEM],core.config())
-            transcripts.process([ITEM],core.config())
+            transcripts.process([FETCH_ITEM],core.config())
+            transcripts.process([FETCH_ITEM],core.config())
             self.assertEqual(acquire.call_count,1)
         public=transcripts.status()['items']['video']
         self.assertNotIn('body',public);self.assertNotIn('timed_text',public)
@@ -55,13 +57,19 @@ class VideoTextTests(unittest.TestCase):
         self.assertNotIn('idea',stale['items'][0])
     def test_failure_cooldown_manual_retry_and_no_generated_claim(self):
         with patch.object(transcripts,'acquire',side_effect=transcripts.Unavailable('需要本人验证')) as acquire:
-            transcripts.process([ITEM],core.config())
-            transcripts.process([ITEM],core.config())
+            transcripts.process([FETCH_ITEM],core.config())
+            transcripts.process([FETCH_ITEM],core.config())
             self.assertEqual(acquire.call_count,1)
-            transcripts.process([ITEM],core.config(),force=True)
+            transcripts.process([FETCH_ITEM],core.config(),force=True)
             self.assertEqual(acquire.call_count,2)
         self.assertEqual(transcripts.states()['video']['state'],'unavailable')
         self.assertNotIn('body',transcripts.states()['video'])
+    def test_douyin_waits_for_automatic_browser_queue_without_using_download_budget(self):
+        with patch.object(transcripts,'acquire') as acquire:
+            result=transcripts.process([ITEM],core.config())
+            acquire.assert_not_called()
+        self.assertEqual(result['video']['state'],'waiting_browser')
+        self.assertIn('自动',result['video']['message'])
     def test_existing_human_review_is_never_replaced(self):
         with core.connection() as db:db.execute('INSERT INTO idea_reviews VALUES (?,?)',('video',json.dumps({'kind':'human','claim':'用户已核对'})))
         with patch.object(transcripts,'acquire') as acquire:

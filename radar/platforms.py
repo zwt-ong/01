@@ -207,4 +207,4 @@ def workbench(cfg):
     return {"queries": [{"query": q, **search_links(q)} for q in queries],
             "creators": [{**row, **search_links(row["name"])} for row in creators],
             "automatic_tracking": False, "automatic_discovery": False,
-            "capability": "中文平台支持分享收集；浏览器助手已提供测试版，可读取关键词搜索与已绑定作者作品。需先安装、配对并完成首次验收；当前页面不会自行读取平台登录状态。"}
+            "capability": "已配对的0.3.0浏览器助手支持自动关键词搜索、作者追新和近期作品音轨队列；抖音每轮最多自动转写3条、每条10分钟以内。需保持浏览器和01运行，遇登录或验证暂停，读取失败保留原因。"}

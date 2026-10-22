@@ -6,7 +6,7 @@ function videoEvidence(item) {
 }
 function videoTextPanel() {
   const value=state.transcripts||{};
-  return `<section class="paper settings-panel"><h3>视频字幕与本地转写</h3><p class="muted">B站、YouTube 先尝试平台字幕，没有字幕再尝试公开音轨并在本机转写。抖音在浏览器助手点击“转写当前作品”，从头播放录制音轨；不使用麦克风。每轮最多处理6条，每条不超过20分钟。原始时间仍按平台发布时间计算，旧作品不会变成今日新内容。</p><p class="muted">转写依赖：${value.installed?'已安装':'尚未安装'} · 语音模型：${value.speech_ready?'已就绪':'尚未下载'}。音频临时文件处理完会清理，文本与时间片段只留本机。</p><label class="check-label"><input id="video-text-enabled" type="checkbox" ${value.enabled?'checked':''}>更新日报时自动获取视频文本</label></section>`;
+  return `<section class="paper settings-panel"><h3>视频字幕与本地转写</h3><p class="muted">B站、YouTube 先尝试平台字幕，没有字幕再尝试公开音轨并在本机转写。抖音由0.3.0助手自动检索队列读取近期相关作品音轨，无需逐条选择；单条补充转写仍可选。不使用麦克风。每轮最多处理6条，每条不超过20分钟。原始时间仍按平台发布时间计算，旧作品不会变成今日新内容。</p><p class="muted">转写依赖：${value.installed?'已安装':'尚未安装'} · 语音模型：${value.speech_ready?'已就绪':'尚未下载'}。音频临时文件处理完会清理，文本与时间片段只留本机。</p><label class="check-label"><input id="video-text-enabled" type="checkbox" ${value.enabled?'checked':''}>更新日报时自动获取视频文本</label></section>`;
 }
 function filteredIdeas(candidates) {
   return (state.report?.items || []).filter(item => (candidates || item.idea) && (filter==="all" || item.tags?.includes(filter)) && (!search || [item.title_zh,item.title,item.creator,item.excerpt_zh,item.idea?.claim].join(" ").toLowerCase().includes(search.toLowerCase())));

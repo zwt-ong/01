@@ -24,5 +24,6 @@ jobs:
       - run: node --check browser-helper/popup.js
       - run: node tests/browser-helper.cjs
       - run: node tests/recorder.cjs
+      - run: node tests/automatic-audio.cjs
 permissions:
   contents: read

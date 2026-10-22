@@ -20,6 +20,17 @@ ORIGIN = "chrome-extension://"+EXTENSION
 ITEM = {"platform":"抖音","url":"https://www.douyin.com/video/7695774571525410074", "title":"TEST 我用 AI 编程做产品复盘", "creator":"TEST 本人", "creator_url":"https://www.douyin.com/user/TESTauthor", "published":"2026-10-14T21:35:00+08:00", "duration_seconds":294}
 
 class BrowserBridgeTests(unittest.TestCase):
+    def test_automatic_audio_only_accepts_recent_relevant_unprocessed_candidates(self):
+        from radar import transcripts
+        cfg=core.config();cfg['video_text_enabled']=True;core.save_config(cfg)
+        result=bridge.ingest({'items':[ITEM]})
+        self.assertEqual(len(result['audio_tasks']),1)
+        identifier=result['item_ids'][0]
+        transcripts.save(identifier,{'state':'ready','body':'PRIVATE_SOURCE_TEXT','source_url':ITEM['url']})
+        self.assertEqual(bridge.ingest({'items':[ITEM]})['audio_tasks'],[])
+        self.assertNotIn('PRIVATE_SOURCE_TEXT',json.dumps(bridge.jobs()))
+        for row in [{**ITEM,'published':(END-timedelta(days=8)).isoformat()}, {**ITEM,'published':''}, {**ITEM,'title':'我想走遍世界 #vibecoding'}]:
+            self.assertEqual(bridge.ingest({'items':[row]})['audio_tasks'],[])
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         root=Path(self.tmp.name)

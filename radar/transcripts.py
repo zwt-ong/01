@@ -254,7 +254,7 @@ def acquire(item):
         elif item.get("platform") == "YouTube":
             segments, kind, duration, language = youtube(item, folder)
         else:
-            raise Unavailable("抖音需要浏览器助手提供当前作品音频；请打开作品后使用“转写当前作品”")
+            raise Unavailable("抖音音轨由已配对浏览器的自动队列读取，请运行助手自动任务")
     body = "\n".join(r["text"] for r in segments)
     return {"state": "ready", "message": "已取得文本；上传者是否为观点提出者仍待核对", "body": body, "timed_text": segments, "segments": len(segments), "kind": kind, "language": language,
             "chars": len(body), "duration_seconds": duration, "coverage_seconds": segments[-1]["end"], "source_url": item["url"], "sha256": hashlib.sha256(body.encode()).hexdigest()}
@@ -346,6 +346,10 @@ def process(rows, cfg, progress=None, force=False):
         if previous.get("source_url") != row["url"]: previous = {}
         checked = core.parse_date(previous.get("checked"))
         if previous.get("state") == "ready" or (not force and checked and core.now() - checked < timedelta(hours=24)):
+            continue
+        if row.get("platform") == "抖音":
+            if cfg.get("video_text_enabled"):
+                cached[row["id"]] = save(row["id"], {"state": "waiting_browser", "message": "等待浏览器自动队列读取音轨；请运行已配对助手", "source_url": row["url"]})
             continue
         if not budget: continue
         budget -= 1
