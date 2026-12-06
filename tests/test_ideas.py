@@ -204,5 +204,23 @@ class DatabaseTests(unittest.TestCase):
         self.assertTrue(any("原文证据" in warning for warning in report["warnings"]))
 
 
+class PriorityTests(unittest.TestCase):
+    def test_default_keeps_vibe_coding_first(self):
+        pattern = ideas.priority_pattern({})
+        self.assertTrue(pattern.search("My Vibe Coding setup"))
+        self.assertFalse(pattern.search("AI shopping agents explained"))
+
+    def test_configured_terms_replace_default(self):
+        pattern = ideas.priority_pattern({"priority_terms": ["agentic commerce", "AI购物", "TikTok Shop"]})
+        self.assertTrue(pattern.search("The rise of Agentic  Commerce"))
+        self.assertTrue(pattern.search("tiktokshop 不算，TikTok Shop 才算"))
+        self.assertTrue(pattern.search("聊聊AI购物"))
+        self.assertFalse(pattern.search("vibe coding retrospective"))
+        self.assertFalse(pattern.search("a.b"), "terms are plain words, not regex")
+
+    def test_empty_terms_turn_priority_off(self):
+        self.assertFalse(ideas.priority_pattern({"priority_terms": []}).search("vibe coding"))
+
+
 if __name__=="__main__":
     unittest.main()

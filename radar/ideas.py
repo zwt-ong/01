@@ -416,6 +416,20 @@ def block_creator(value):
         db.execute("INSERT OR REPLACE INTO creator_preferences VALUES (?,?)", (creator, int(not value.get("undo", False))))
 
 
+DEFAULT_PRIORITY = re.compile(r"vibe\s*coding|AI\s*编程|独立开发|i (?:built|tried)|我.{0,8}(?:做|开发|实验|复盘)", re.I)
+
+
+def priority_pattern(cfg):
+    """Titles matching this are listed first. config "priority_terms": plain words; [] turns it off."""
+    terms = cfg.get("priority_terms")
+    if terms is None:
+        return DEFAULT_PRIORITY
+    words = [str(t).strip() for t in terms if str(t).strip()]
+    if not words:
+        return re.compile(r"(?!)")
+    return re.compile("|".join(r"\s*".join(map(re.escape, w.split())) for w in words), re.I)
+
+
 def choose_candidates(candidates, limit):
     """Reserve room for available Chinese originals and readable personal blogs."""
     chosen = {}
@@ -485,8 +499,8 @@ def collect(scheduled=False, progress=None, anchor=None):
                 candidates.append(selected)
             else:
                 excluded[reason] = excluded.get(reason, 0) + 1
-        # A broad English business query must not crowd all Chinese coding experiments out.
-        practice = re.compile(r"vibe\s*coding|AI\s*编程|独立开发|i (?:built|tried)|我.{0,8}(?:做|开发|实验|复盘)", re.I)
+        # A broad English business query must not crowd the focus topic out.
+        practice = priority_pattern(cfg)
         candidates.sort(key=lambda row: (bool(practice.search(re.sub(r"#\S+", "", row["title"]))), row["discovered_today"], row["relevance"], row["published"]), reverse=True)
         chosen = choose_candidates(candidates, max(1, min(30, int(cfg.get("max_items", 10)))))
         texts = transcripts.process(chosen, cfg, progress)
