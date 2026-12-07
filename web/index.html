@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#0a0a0a">
   <title>01 · 原创观点发现</title>
   <link rel="icon" href="/icon.svg?v=01" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=05">
-  <script defer src="/ideas-ui.js?v=05"></script>
+  <link rel="stylesheet" href="/style.css?v=09">
+  <script defer src="/platform-icons.js?v=02"></script>
+  <script defer src="/ideas-ui.js?v=06"></script>
   <script defer src="/platforms-ui.js?v=browser-03"></script>
-  <script defer src="/app.js?v=05"></script>
+  <script defer src="/app.js?v=06"></script>
 </head>
 <body>
   <a class="skip-link" href="#content">跳到内容</a>
@@ -25,7 +26,7 @@
       <button class="nav-item" data-view="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>信息源与设置</button>
       <button class="nav-item nav-secondary" data-view="platforms"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>抖音 / B站<span class="nav-hint">实验</span></button>
     </nav>
-    <div class="side-focus"><span class="side-label">正在关注</span><div>Vibe coding 与个人实践</div><div>个人 IP 与创业</div><div>跨领域的新观点</div></div>
+    <div class="side-focus"><span class="side-label">优先显示</span><div id="side-focus-list"><div>Vibe coding 与个人实践</div><div>个人 IP 与创业</div><div>跨领域的新观点</div></div></div>
     <div class="side-bottom"><span class="status-dot"></span>本地运行<small>每日 00:00 · 北京时间</small><span class="version">01 / 从原作到实践</span></div>
   </aside>
   <main>
@@ -34,7 +35,7 @@
       <section class="page-heading"><div><h1 id="page-title" tabindex="-1">今日雷达</h1><p id="page-subtitle">发现新观点，读到它的依据。</p></div><button id="refresh" class="button primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg><span id="refresh-label">更新日报</span></button></section>
       <div id="notice" role="status" aria-live="polite"></div>
       <div id="content"><div class="empty loading">正在读取 01…</div></div>
-      <footer class="footer"><span>每条内容都有出处，每个机会都需要验证。</span><span>先发现 · 再判断 · 小步试验</span></footer>
+      <footer class="footer"><span>每条候选都附原始链接和发布时间。</span><span>数据只保存在本机</span></footer>
     </div>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

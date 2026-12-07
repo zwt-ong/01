@@ -67,6 +67,7 @@ function renderPage() {
   $("#page-title").textContent=headings[view][0];$("#page-subtitle").textContent=headings[view][1];
   $("#workspace-view").textContent=headings[view][0];
   document.querySelectorAll(".nav-item").forEach(button=>{const active=button.dataset.view===view;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});
+  const focus=state.discovery?.priority_terms;if(Array.isArray(focus))$("#side-focus-list").innerHTML=focus.length?focus.slice(0,8).map(term=>`<div>${h(term)}</div>`).join(""):"<div>未设优先词</div>";
   $("#saved-count").textContent=state.saved.length;
   $("#clock").textContent=date(state.now,true)+" · 北京时间";
   $("#refresh").disabled=state.job.running;
@@ -94,7 +95,7 @@ document.addEventListener("click",async(event)=>{
     }
     if(button.dataset.view){
       const fromMenu=$("#nav-toggle").getAttribute("aria-expanded")==="true";
-      view=button.dataset.view;renderPage();
+      view=button.dataset.view;renderPage();const content=$("#content");content.classList.remove("view-enter");void content.offsetWidth;content.classList.add("view-enter");
       $("#sidebar").classList.remove("is-open");$("#nav-toggle").setAttribute("aria-expanded","false");$("#nav-toggle").setAttribute("aria-label","打开导航");
       if(fromMenu)$("#page-title").focus({preventScroll:true});
       window.scrollTo(0,0);

@@ -114,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send({"report": get_report(query.get("report", [None])[0]), "history": report_list(), "saved": saved_items(),
                               "sources": [{**source, "status": statuses.get(source["id"])} for source in cfg["sources"]],
                               "settings": {k: cfg[k] for k in ("timezone", "update_hour", "max_items", "translation_enabled")},
-                              "discovery": {"enabled": cfg.get("youtube_discovery_enabled", False), "configured": bool(cfg.get("youtube_api_key")), "queries": cfg.get("discovery_queries", [])},
+                              "discovery": {"enabled": cfg.get("youtube_discovery_enabled", False), "configured": bool(cfg.get("youtube_api_key")), "queries": cfg.get("discovery_queries", []), "priority_terms": cfg.get("priority_terms")},
                               "analysis": {"enabled": cfg.get("local_model_enabled", False), "model": cfg.get("local_model", "qwen3:4b")},
                               "transcripts": transcripts.status(),
                               "platforms": {**platforms.workbench(cfg), "browser": browser_bridge.public_state()},
@@ -146,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(buffer.getvalue(), kind="application/zip", attachment="01-browser-helper.zip")
         if path.path == "/browser-helper-guide":
             return self.send((ROOT / "browser-helper" / "README.md").read_bytes(), kind="text/plain; charset=utf-8")
-        files = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/ideas-ui.js": "ideas-ui.js", "/platforms-ui.js": "platforms-ui.js", "/style.css": "style.css", "/icon.svg": "icon.svg"}
+        files = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/ideas-ui.js": "ideas-ui.js", "/platforms-ui.js": "platforms-ui.js", "/style.css": "style.css", "/icon.svg": "icon.svg", "/platform-icons.js": "platform-icons.js"}
         if path.path not in files:
             return self.send({"error": "页面不存在"}, 404)
         kinds = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}

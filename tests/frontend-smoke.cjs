@@ -7,9 +7,11 @@ const document={addEventListener(){},querySelector(selector){if(!nodes.has(selec
 const pending={id:'pending',title:'<script>alert(1)</script>',title_zh:'测试标题',url:'https://example.com/original',creator:'<img onerror=alert(1)>',platform:'个人博客',tags:['cross'],excerpt:'只有来源摘录',published:'2026-10-13T12:00:00+08:00',first_seen:'2026-10-14T12:00:00+08:00',analysis_status:'待整理'};
 const fixture={report:{profile:'creator-ideas-v2',id:'test',items:[pending],opportunities:[],candidate_count:1,excluded:{},start:'2026-10-07T12:00:00+08:00',end:'2026-10-14T12:00:00+08:00',warnings:[],source_status:[]},history:[],saved:[],sources:[],blocked_creators:[],settings:{translation_enabled:false},discovery:{configured:true,enabled:true,queries:['AI experiment']},analysis:{enabled:false,model:'qwen3:4b'},job:{running:false},now:'2026-10-14T12:00:00+08:00',token:'fixture'};
 const context=vm.createContext({document,console,Intl,Date,URLSearchParams,setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>fixture})});
-for(const name of ['ideas-ui.js','platforms-ui.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..','web',name),'utf8'),context);
+for(const name of ['platform-icons.js','ideas-ui.js','platforms-ui.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..','web',name),'utf8'),context);
 // Navigation may run before the first local-state request finishes.
 assert.doesNotThrow(()=>vm.runInContext('renderPage()',context));
+assert.match(vm.runInContext('platformLabel("YouTube")',context),/class="brand-icon is-youtube"/);
+assert.strictEqual(vm.runInContext('platformLabel("<b>未知</b>")',context),'&lt;b&gt;未知&lt;/b&gt;');
 setImmediate(()=>{
   assert.match(nodes.get('#content').innerHTML,/还没有完成观点整理/);
   const candidateHTML=vm.runInContext('ideasDashboard(true)',context);
