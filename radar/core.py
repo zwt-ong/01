@@ -188,8 +188,20 @@ def contains(text, words):
     return any((re.search(r"(?<![a-z0-9])" + re.escape(word) + r"(?![a-z0-9])", text) is not None) if re.fullmatch(r"[a-z0-9 .-]+", word) else word in text for word in words)
 
 
-def classify(item):
-    value = (item["title"] + " " + item["excerpt"]).lower()
+DEFAULT_TOPICS = [{"id": "ai", "label": "AI"}, {"id": "creator", "label": "个人 IP"}, {"id": "business", "label": "创业与应用"}]
+
+
+def topic_list(cfg):
+    """Filter tabs: config "topics" [{id, label, terms}] replaces the built-in AI / 个人 IP / 创业与应用."""
+    topics = cfg.get("topics")
+    return [{"id": t["id"], "label": t["label"]} for t in topics] if topics else DEFAULT_TOPICS
+
+
+def classify(item, topics=None):
+    value = (item["title"] + " " + item.get("excerpt", "")).lower()
+    if topics:
+        tags = [t["id"] for t in topics if contains(value, [w.lower() for w in t.get("terms", [])])]
+        return {**item, "tags": tags, "relevance": 3 * len(tags)} if tags else None
     ai = contains(value, AI) or re.search(r"\bai\b", value) is not None or item.get("source_focus") == ["ai"]
     creator = contains(value, CREATOR) or item.get("source_focus") == ["creator"]
     business = contains(value, BUSINESS)

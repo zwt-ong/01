@@ -16,7 +16,7 @@ from pathlib import Path
 
 from radar.core import ROOT, collect_report, config, connection, get_report, now, report_list, report_markdown, save_config, saved_items, add_manual
 from radar import ideas, platforms, browser_bridge, transcripts
-from radar.core import LOCK
+from radar.core import LOCK, topic_list
 
 JOB = {"running": False, "message": "尚未更新", "error": ""}
 JOB_LOCK = threading.Lock()
@@ -118,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
                               "analysis": {"enabled": cfg.get("local_model_enabled", False), "model": cfg.get("local_model", "qwen3:4b")},
                               "transcripts": transcripts.status(),
                               "platforms": {**platforms.workbench(cfg), "browser": browser_bridge.public_state()},
-                              "blocked_creators": [{"id": row[0]} for row in self.blocked()],
+                              "blocked_creators": [{"id": row[0]} for row in self.blocked()], "topics": topic_list(cfg),
                               "job": dict(JOB), "token": TOKEN, "now": now().isoformat()})
         if path.path == "/api/browser-jobs":
             if not browser_bridge.authorized(self.headers.get("X-01-Browser-Token"), self.headers.get("Origin")):

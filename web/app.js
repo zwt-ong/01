@@ -67,6 +67,7 @@ function renderPage() {
   $("#page-title").textContent=headings[view][0];$("#page-subtitle").textContent=headings[view][1];
   $("#workspace-view").textContent=headings[view][0];
   document.querySelectorAll(".nav-item").forEach(button=>{const active=button.dataset.view===view;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});
+  for(const t of state.topics||[])labels[t.id]=t.label;
   const focus=state.discovery?.priority_terms;if(Array.isArray(focus))$("#side-focus-list").innerHTML=focus.length?focus.slice(0,8).map(term=>`<div>${h(term)}</div>`).join(""):"<div>未设优先词</div>";
   $("#saved-count").textContent=state.saved.length;
   $("#clock").textContent=date(state.now,true)+" · 北京时间";

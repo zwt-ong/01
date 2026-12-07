@@ -222,5 +222,44 @@ class PriorityTests(unittest.TestCase):
         self.assertFalse(ideas.priority_pattern({"priority_terms": []}).search("vibe coding"))
 
 
+class TopicTests(unittest.TestCase):
+    TOPICS = [{"id": "ai-tools", "label": "AI 工具", "terms": ["Claude Code", "AI 工具"]},
+              {"id": "ai-shopping", "label": "AI 购物", "terms": ["agentic commerce", "AI购物"]},
+              {"id": "sea-ecom", "label": "东南亚电商", "terms": ["Shopee", "东南亚"]}]
+
+    def test_default_tabs_unchanged(self):
+        self.assertEqual([t["id"] for t in core.topic_list({})], ["ai", "creator", "business"])
+        self.assertIn("ai", core.classify({"title": "Claude agent 实验", "excerpt": ""})["tags"])
+
+    def test_configured_topics_tag_items(self):
+        self.assertEqual([t["label"] for t in core.topic_list({"topics": self.TOPICS})], ["AI 工具", "AI 购物", "东南亚电商"])
+        row = core.classify({"title": "Agentic Commerce lands on Shopee", "excerpt": ""}, self.TOPICS)
+        self.assertEqual(row["tags"], ["ai-shopping", "sea-ecom"])
+        self.assertEqual(row["relevance"], 6)
+        self.assertIsNone(core.classify({"title": "A cooking video", "excerpt": ""}, self.TOPICS))
+
+    def test_candidate_falls_back_to_cross(self):
+        row, _ = ideas.candidate(sample(title="我如何做一次烘焙实验"), END - timedelta(days=7), END, topics=self.TOPICS)
+        self.assertEqual(row["tags"], ["cross"])
+
+
+class TopicQuotaTests(unittest.TestCase):
+    def rows(self):
+        shop = [{"id": f"s{i}", "tags": ["ai-shopping"], "platform": "YouTube"} for i in range(10)]
+        sea = [{"id": f"e{i}", "tags": ["sea-ecom"], "platform": "YouTube"} for i in range(5)]
+        return shop + sea
+
+    def test_without_quota_top_rows_win(self):
+        chosen = ideas.choose_candidates(self.rows(), 6)
+        self.assertEqual([r["id"] for r in chosen], ["s0", "s1", "s2", "s3", "s4", "s5"])
+
+    def test_quota_reserves_each_topic_and_keeps_order(self):
+        chosen = ideas.choose_candidates(self.rows(), 6, ["ai-shopping", "sea-ecom"], 2)
+        ids = [r["id"] for r in chosen]
+        self.assertEqual(len(ids), 6)
+        self.assertEqual(ids[-2:], ["e0", "e1"])
+        self.assertEqual(ids[:4], ["s0", "s1", "s2", "s3"])
+
+
 if __name__=="__main__":
     unittest.main()

@@ -200,7 +200,7 @@ def discover_youtube(cfg, start, end):
     return list(unique.values()), status
 
 
-def candidate(item, start, end, blocked=()):
+def candidate(item, start, end, blocked=(), topics=None):
     published = core.parse_date(item.get("published"))
     if item.get("timestamp_kind") == "added" or published is None or not start <= published < end:
         return None, "不在原始发布时间范围内"
@@ -210,7 +210,7 @@ def candidate(item, start, end, blocked=()):
         return None, "转载、切片或资讯汇编"
     if PROMO.search(item["title"]):
         return None, "明显推广标题"
-    tagged = core.classify(item)
+    tagged = core.classify(item, topics)
     tags = tagged["tags"] if tagged else ["cross"]
     score = (tagged["relevance"] if tagged else 0) + (3 if SIGNALS.search(item["title"] + " " + item.get("excerpt", "")) else 0)
     return {**item, "tags": tags, "relevance": score, "commercial_note": "简介有推广信号，需核对观点是否独立" if PROMO.search(item.get("excerpt", "")) else "",
@@ -430,12 +430,18 @@ def priority_pattern(cfg):
     return re.compile("|".join(r"\s*".join(map(re.escape, w.split())) for w in words), re.I)
 
 
-def choose_candidates(candidates, limit):
-    """Reserve room for available Chinese originals and readable personal blogs."""
+def choose_candidates(candidates, limit, topic_ids=(), per_topic=0):
+    """Reserve room for available Chinese originals, readable personal blogs and, when set, each topic."""
     chosen = {}
     if limit >= 5:
         for row in [r for r in candidates if r.get("platform") in ("B站", "抖音")][:min(4, limit//3)]: chosen[row["id"]] = row
         for row in [r for r in candidates if r.get("platform") == "个人博客"][:1]: chosen[row["id"]] = row
+    # config "topic_min": each topic keeps at least this many slots when it has candidates
+    for topic in topic_ids:
+        have = sum(topic in row.get("tags", []) for row in chosen.values())
+        for row in [r for r in candidates if topic in r.get("tags", []) and r["id"] not in chosen][:max(0, per_topic - have)]:
+            if len(chosen) >= limit: break
+            chosen[row["id"]] = row
     for row in candidates:
         if len(chosen) >= limit: break
         chosen.setdefault(row["id"], row)
@@ -492,7 +498,7 @@ def collect(scheduled=False, progress=None, anchor=None):
         for row in raw:
             if row["source_id"] not in enabled:
                 continue
-            selected, reason = candidate(row, start, end, blocked)
+            selected, reason = candidate(row, start, end, blocked, cfg.get("topics"))
             if selected:
                 # Missing historical first-seen information is not today's discovery.
                 selected["discovered_today"] = bool(selected.get("first_seen") and core.parse_date(selected["first_seen"]).date() == core.now().date())
@@ -502,7 +508,7 @@ def collect(scheduled=False, progress=None, anchor=None):
         # A broad English business query must not crowd the focus topic out.
         practice = priority_pattern(cfg)
         candidates.sort(key=lambda row: (bool(practice.search(re.sub(r"#\S+", "", row["title"]))), row["discovered_today"], row["relevance"], row["published"]), reverse=True)
-        chosen = choose_candidates(candidates, max(1, min(30, int(cfg.get("max_items", 10)))))
+        chosen = choose_candidates(candidates, max(1, min(30, int(cfg.get("max_items", 10)))), [t["id"] for t in cfg.get("topics") or []], int(cfg.get("topic_min", 0)))
         texts = transcripts.process(chosen, cfg, progress)
         translator = core.Translator(cfg)
         model_errors = 0
