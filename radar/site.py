@@ -96,7 +96,7 @@ def page(title, body, depth=0, active=None):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(TAGLINE)}">
-<link rel="stylesheet" href="{root}style.css">
+<link rel="stylesheet" href="{root}style.css?v={STYLE_VERSION}">
 <link rel="alternate" type="application/rss+xml" title="{esc(SITE_NAME)}" href="{root}feed.xml">
 </head>
 <body>
@@ -300,6 +300,10 @@ blockquote{margin:0;padding:10px 14px;border-left:2px solid #777;background:#f5f
 .empty{color:var(--muted)}footer{max-width:860px;margin:0 auto;padding:20px 20px 40px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 @media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}.card{padding:18px}}
 """
+
+
+# Changes whenever the stylesheet changes, so browsers fetch the new file instead of a cached one.
+STYLE_VERSION = __import__("hashlib").sha256(STYLE.encode()).hexdigest()[:10]
 
 
 def rss(reports, site_url):
