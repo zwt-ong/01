@@ -4,6 +4,23 @@
 
 [GitHub 源代码](https://github.com/zwt-ong/01) · [自动检查](https://github.com/zwt-ong/01/actions/workflows/checks.yml) · [配置指南](docs/SETUP.md) · [API 与本地模型入门](docs/API_AND_MODELS.md)
 
+## 0.5 公开日报网站（GitHub Pages）
+
+本地工作台之外，新增一个完全公开的静态日报网站：GitHub Actions 每天北京时间 00:05 自动运行采集，用 DeepSeek 整理观点卡，导出静态网页并发布到 GitHub Pages，不需要租服务器。
+
+- **只发布公开字段**：标题、作者、原文链接、发布时间、180 字以内节选和观点卡。私人笔记、收藏、屏蔽列表、设置和字幕全文不会导出。
+- **云端模型只用于公开来源**：在公开日报中，`RADAR_MODEL_PROVIDER=deepseek` 只整理公开订阅源的内容；手动粘贴的私人原文不会发给云模型。本地默认仍然是 Ollama，行为不变。
+- 引文仍须在原文中逐字存在，模型输出仍标记“待人工核对”。
+- 页面：`index.html`（最新一期）、`archive.html`（往期）、`reports/日期.html`、`feed.xml`（RSS 订阅）、`latest.json`。
+
+**一次性设置：**
+
+1. 仓库 Settings → Secrets and variables → Actions → New repository secret，添加 `DEEPSEEK_API_KEY`（可选：`YOUTUBE_API_KEY`）。
+2. 仓库 Settings → Pages → Build and deployment → Source 选择 **GitHub Actions**。
+3. Actions → Daily public site → Run workflow，手动跑第一期。网址是 `https://<用户名>.github.io/01/`。
+
+本地预览：`python app.py collect` 之后 `python app.py export --out site`，打开 `site/index.html`。数据库在 Actions 缓存中跨天保留；缓存丢失时只会重新开始累计“首次发现”时间。
+
 ## 0.3 中文平台作品收集
 
 新增左侧“抖音 / B站”工作台，围绕 vibe coding、AI 编程复盘和独立开发实践配置中文搜索入口与参考作者主页。

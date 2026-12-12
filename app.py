@@ -287,12 +287,17 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description="01：免费、本地、可追溯的每日资讯与机会观察")
-    parser.add_argument("command", nargs="?", choices=["serve", "collect"], default="serve")
+    parser.add_argument("command", nargs="?", choices=["serve", "collect", "export"], default="serve")
+    parser.add_argument("--out", default="site", help="export：静态网站输出目录")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--scheduled", action="store_true", help="生成北京时间上一自然日的日报")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--no-scheduler", action="store_true", help="仅用于测试")
     args = parser.parse_args()
+    if args.command == "export":
+        from radar.site import export
+        print(json.dumps(export(args.out), ensure_ascii=True))
+        return 0
     if args.command == "collect":
         report = collect_report(scheduled=args.scheduled)
         summary = json.dumps({"id": report["id"], "created": report["created"], "items": len(report["items"]), "sources": report["source_success"], "total": report["source_total"], "warnings": report["warnings"]}, ensure_ascii=True)
