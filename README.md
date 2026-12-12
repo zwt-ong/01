@@ -4,6 +4,14 @@
 
 [GitHub 源代码](https://github.com/zwt-ong/01) · [自动检查](https://github.com/zwt-ong/01/actions/workflows/checks.yml) · [配置指南](docs/SETUP.md) · [API 与本地模型入门](docs/API_AND_MODELS.md)
 
+## 0.6 快讯板块与更多领域
+
+- 取消“只收个人原创”的限制：新闻网站、官方博客和资讯汇编也可以作为来源，不再过滤“转载/汇编”标题（明显卖课推广仍过滤）。
+- 新增**快讯**：`"role": "news"` 的订阅源只取最近 36 小时的条目，每条保留原标题和链接，由大模型根据标题和订阅源摘要写中文标题与一句话摘要，不保存、不转载全文。默认来源：OpenAI 官方新闻、Google DeepMind、TechCrunch AI 与电商、量子位。
+- 个人博客继续生成观点卡。新增 AI Agent 工程（Hamel Husain、Harper Reed、Latent Space、Lilian Weng、Eugene Yan）和独立开发（Pieter Levels、guyskk）作者。
+- 新增四个领域标签：AI 编程、AI Agent、独立开发、出海电商，每个领域至少保留 2 个名额；YouTube 关键词同步覆盖四个领域。
+- 相关配置：`news_hours`、`news_per_source`、`news_max`、`topics`、`topic_min`、`youtube_max`。
+
 ## 0.5 公开日报网站（GitHub Pages）
 
 本地工作台之外，新增一个完全公开的静态日报网站：GitHub Actions 每天北京时间 00:05 自动运行采集，用 DeepSeek 整理观点卡，导出静态网页并发布到 GitHub Pages，不需要租服务器。

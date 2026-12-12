@@ -31,8 +31,8 @@ SERVICE_LOCK = threading.Lock()
 NOVELTY = ("新概念或方法", "独特解释", "个人实验", "新应用")
 FIELDS = ("claim", "novelty", "evidence", "use")
 PLACEHOLDERS = {"核心观点", "有什么新意", "相对常见说法的差异", "依据或实践经历", "作者给出的依据或实践与不足", "可以怎样验证或使用", "读者可怎样验证/使用（明确是建议，不是作者经历）"}
-REPOST = re.compile(r"搬运|切片|转载|精选合集|观点合集|科技爱好者周刊|每周精选|weekly roundup|link roundup", re.I)
 PROMO = re.compile(r"报名|限时优惠|领取优惠|加微信|加微|买课|课程招募|付费课程|稳赚|保证收益|guaranteed income|buy my course|enroll now|coupon code", re.I)
+SHORTS = re.compile(r"#shorts?\b", re.I)
 SIGNALS = re.compile(r"我|实践|实测|实验|方法|理论|为什么|如何|复盘|新思路|i built|i tried|my experience|how i|experiment|method|approach|lessons", re.I)
 
 
@@ -183,10 +183,12 @@ def parse_primary_feed(raw, source):
         author = core.clean(core.text_of(node, ["{http://purl.org/dc/elements/1.1/}creator", core.ATOM + "author/" + core.ATOM + "name"]), 100) or source.get("creator", source["name"])
         by_url[core.canonical_url(url)] = (published, body, author)
     result = []
-    expected_host = urllib.parse.urlsplit(source["url"]).hostname
+    def bare(host):
+        return (host or "").lower().removeprefix("www.")
+    expected_host = bare(urllib.parse.urlsplit(source["url"]).hostname)
     for row in rows:
         published, body, author = by_url.get(core.canonical_url(row["url"]), (None, "", ""))
-        if published is None or urllib.parse.urlsplit(row["url"]).hostname != expected_host:
+        if published is None or bare(urllib.parse.urlsplit(row["url"]).hostname) != expected_host:
             skipped += 1
             continue
         # Simon's essays and blogmarks have different URLs: bookmarks are curation.
@@ -249,10 +251,10 @@ def candidate(item, start, end, blocked=(), topics=None):
         return None, "不在原始发布时间范围内"
     if item.get("creator_id") in blocked:
         return None, "已屏蔽作者"
-    if REPOST.search(item["title"]):
-        return None, "转载、切片或资讯汇编"
     if PROMO.search(item["title"]):
         return None, "明显推广标题"
+    if item.get("platform") == "YouTube" and SHORTS.search(item["title"] + " " + item.get("excerpt", "")):
+        return None, "YouTube Shorts 短视频，信息量不足以形成观点"
     tagged = core.classify(item, topics)
     tags = tagged["tags"] if tagged else ["cross"]
     score = (tagged["relevance"] if tagged else 0) + (3 if SIGNALS.search(item["title"] + " " + item.get("excerpt", "")) else 0)
@@ -472,21 +474,28 @@ def priority_pattern(cfg):
     return re.compile("|".join(r"\s*".join(map(re.escape, w.split())) for w in words), re.I)
 
 
-def choose_candidates(candidates, limit, topic_ids=(), per_topic=0):
-    """Reserve room for available Chinese originals, readable personal blogs and, when set, each topic."""
+def choose_candidates(candidates, limit, topic_ids=(), per_topic=0, youtube_max=None):
+    """Reserve room for available Chinese originals, readable personal blogs and, when set, each topic.
+
+    Personal blogs are the only source with full text, so up to half the slots go to them first.
+    config "youtube_max" caps YouTube search candidates (title/description only)."""
     chosen = {}
+    def allowed(row):
+        if youtube_max is None or row.get("platform") != "YouTube":
+            return True
+        return sum(r.get("platform") == "YouTube" for r in chosen.values()) < youtube_max
     if limit >= 5:
         for row in [r for r in candidates if r.get("platform") in ("B站", "抖音")][:min(4, limit//3)]: chosen[row["id"]] = row
-        for row in [r for r in candidates if r.get("platform") == "个人博客"][:1]: chosen[row["id"]] = row
+        for row in [r for r in candidates if r.get("platform") == "个人博客"][:max(1, limit//2)]: chosen.setdefault(row["id"], row)
     # config "topic_min": each topic keeps at least this many slots when it has candidates
     for topic in topic_ids:
         have = sum(topic in row.get("tags", []) for row in chosen.values())
         for row in [r for r in candidates if topic in r.get("tags", []) and r["id"] not in chosen][:max(0, per_topic - have)]:
             if len(chosen) >= limit: break
-            chosen[row["id"]] = row
+            if allowed(row): chosen[row["id"]] = row
     for row in candidates:
         if len(chosen) >= limit: break
-        chosen.setdefault(row["id"], row)
+        if row["id"] not in chosen and allowed(row): chosen[row["id"]] = row
     return sorted(chosen.values(), key=lambda row: candidates.index(row))
 
 
@@ -550,7 +559,8 @@ def collect(scheduled=False, progress=None, anchor=None):
         # A broad English business query must not crowd the focus topic out.
         practice = priority_pattern(cfg)
         candidates.sort(key=lambda row: (bool(practice.search(re.sub(r"#\S+", "", row["title"]))), row["discovered_today"], row["relevance"], row["published"]), reverse=True)
-        chosen = choose_candidates(candidates, max(1, min(30, int(cfg.get("max_items", 10)))), [t["id"] for t in cfg.get("topics") or []], int(cfg.get("topic_min", 0)))
+        chosen = choose_candidates(candidates, max(1, min(30, int(cfg.get("max_items", 10)))), [t["id"] for t in cfg.get("topics") or []], int(cfg.get("topic_min", 0)),
+                                   None if cfg.get("youtube_max") is None else max(0, int(cfg["youtube_max"])))
         texts = transcripts.process(chosen, cfg, progress)
         translator = core.Translator(cfg)
         model_errors = 0
@@ -607,6 +617,12 @@ def collect(scheduled=False, progress=None, anchor=None):
         if report["source_success"] == 0:
             report["id"] += "-failed-" + core.now().strftime("%H%M%S")
             warnings.append("全部来源不可用，保留历史记录，请检查连接。")
+        try:
+            from radar import news
+            report["news"], report["news_status"] = news.collect(cfg, end, progress)
+        except Exception as error:
+            report["news"], report["news_status"] = [], []
+            warnings.append(f"快讯读取失败：{type(error).__name__}")
         report = decorate(report)
         with core.connection() as db:
             db.execute("INSERT OR REPLACE INTO reports VALUES (?,?,?)", (report["id"], seen_at, json.dumps(report, ensure_ascii=False)))
