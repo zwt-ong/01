@@ -88,8 +88,11 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(site.export(out)["reports"], 1)
         index = (out / "index.html").read_text(encoding="utf-8")
         self.assertIn(valid_analysis()["claim"], index)
-        self.assertNotIn("<script>alert", index)
-        self.assertIn("&lt;script&gt;", index)
+        opinion = (out / "sections" / "opinion.html").read_text(encoding="utf-8")
+        self.assertNotIn("<script>alert", index + opinion)
+        self.assertIn("&lt;script&gt;", opinion)
+        for key in ("model", "product", "industry", "paper", "tutorial", "opinion"):
+            self.assertTrue((out / "sections" / f"{key}.html").exists())
         self.assertNotIn("我的私人笔记", index + (out / "latest.json").read_text(encoding="utf-8"))
         day = (END - timedelta(days=1)).date().isoformat()
         self.assertTrue((out / "reports" / f"{day}.html").exists())

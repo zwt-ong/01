@@ -161,7 +161,8 @@
       "kind": "新闻与官方发布",
       "role": "news",
       "enabled": true,
-      "first_party": true
+      "first_party": true,
+      "owner": "google"
     },
     {
       "id": "techcrunch-ai",
@@ -191,11 +192,149 @@
       "role": "news",
       "enabled": true,
       "owner": "techcrunch"
+    },
+    {
+      "id": "google-research",
+      "name": "Google Research 博客",
+      "url": "https://research.google/blog/rss/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "owner": "google",
+      "first_party": true
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face 博客",
+      "url": "https://huggingface.co/blog/feed.xml",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "first_party": true
+    },
+    {
+      "id": "microsoft-research",
+      "name": "Microsoft Research",
+      "url": "https://www.microsoft.com/en-us/research/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "owner": "microsoft",
+      "first_party": true
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA 博客",
+      "url": "https://blogs.nvidia.com/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "first_party": true
+    },
+    {
+      "id": "aws-ml",
+      "name": "AWS 机器学习博客",
+      "url": "https://aws.amazon.com/blogs/machine-learning/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "owner": "amazon",
+      "first_party": true
+    },
+    {
+      "id": "github-ai",
+      "name": "GitHub 博客 · AI",
+      "url": "https://github.blog/ai-and-ml/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "owner": "microsoft",
+      "first_party": true
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "url": "https://mistral.ai/news/rss",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "first_party": true
+    },
+    {
+      "id": "bair",
+      "name": "伯克利 BAIR",
+      "url": "https://bair.berkeley.edu/blog/feed.xml",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true,
+      "first_party": true
+    },
+    {
+      "id": "verge-ai",
+      "name": "The Verge · AI",
+      "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "ars-ai",
+      "name": "Ars Technica · AI",
+      "url": "https://arstechnica.com/ai/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "mit-tr-ai",
+      "name": "MIT 科技评论 · AI",
+      "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "the-decoder",
+      "name": "The Decoder",
+      "url": "https://the-decoder.com/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "import-ai",
+      "name": "Import AI",
+      "url": "https://importai.substack.com/feed",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "hacker-news",
+      "name": "Hacker News 首页",
+      "url": "https://hnrss.org/frontpage?points=100",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
     }
   ],
   "news_hours": 36,
   "news_per_source": 5,
-  "news_max": 20,
+  "news_max": 60,
   "topics": [
     {
       "id": "ai-coding",
@@ -288,5 +427,5 @@
   "discovery_query_limit": 10,
   "youtube_per_topic": 2,
   "news_pool_per_source": 8,
-  "news_pool_max": 40
+  "news_pool_max": 120
 }
