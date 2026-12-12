@@ -207,7 +207,8 @@ def discover_youtube(cfg, start, end):
     if not key:
         return [], {**status, "ok": False, "message": "待配置免费 YouTube Data API 密钥"}
     rows = []
-    queries = cfg.get("discovery_queries", [])[:6]
+    # Each search costs 100 of the free 10,000 daily units; results are cached per day and keyword.
+    queries = cfg.get("discovery_queries", [])[:max(0, min(20, int(cfg.get("discovery_query_limit", 6))))]
     errors = 0
     for query in queries:
         cache_id = hashlib.sha256((end.astimezone(core.CHINA).date().isoformat() + query).encode()).hexdigest()
@@ -476,16 +477,22 @@ def priority_pattern(cfg):
     return re.compile("|".join(r"\s*".join(map(re.escape, w.split())) for w in words), re.I)
 
 
-def choose_candidates(candidates, limit, topic_ids=(), per_topic=0, youtube_max=None):
+def choose_candidates(candidates, limit, topic_ids=(), per_topic=0, youtube_max=None, youtube_per_topic=None):
     """Reserve room for available Chinese originals, readable personal blogs and, when set, each topic.
 
     Personal blogs are the only source with full text, so up to half the slots go to them first.
-    config "youtube_max" caps YouTube search candidates (title/description only)."""
+    config "youtube_max" caps YouTube search candidates (title/description only);
+    "youtube_per_topic" caps them per topic (first tag) so one keyword cannot fill every slot."""
     chosen = {}
+    def topic_of(row):
+        return (row.get("tags") or ["cross"])[0]
     def allowed(row):
-        if youtube_max is None or row.get("platform") != "YouTube":
+        if row.get("platform") != "YouTube":
             return True
-        return sum(r.get("platform") == "YouTube" for r in chosen.values()) < youtube_max
+        videos = [r for r in chosen.values() if r.get("platform") == "YouTube"]
+        if youtube_max is not None and len(videos) >= youtube_max:
+            return False
+        return youtube_per_topic is None or sum(topic_of(r) == topic_of(row) for r in videos) < youtube_per_topic
     if limit >= 5:
         for row in [r for r in candidates if r.get("platform") in ("B站", "抖音")][:min(4, limit//3)]: chosen[row["id"]] = row
         for row in [r for r in candidates if r.get("platform") == "个人博客"][:max(1, limit//2)]: chosen.setdefault(row["id"], row)
@@ -562,7 +569,8 @@ def collect(scheduled=False, progress=None, anchor=None):
         practice = priority_pattern(cfg)
         candidates.sort(key=lambda row: (bool(practice.search(re.sub(r"#\S+", "", row["title"]))), row["discovered_today"], row["relevance"], row["published"]), reverse=True)
         chosen = choose_candidates(candidates, max(1, min(30, int(cfg.get("max_items", 10)))), [t["id"] for t in cfg.get("topics") or []], int(cfg.get("topic_min", 0)),
-                                   None if cfg.get("youtube_max") is None else max(0, int(cfg["youtube_max"])))
+                                   None if cfg.get("youtube_max") is None else max(0, int(cfg["youtube_max"])),
+                                   None if cfg.get("youtube_per_topic") is None else max(0, int(cfg["youtube_per_topic"])))
         texts = transcripts.process(chosen, cfg, progress)
         translator = core.Translator(cfg)
         model_errors = 0
