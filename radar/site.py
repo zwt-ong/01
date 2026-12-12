@@ -122,7 +122,8 @@ EVENT_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9.\-]*\d[A-Za-z0-9.\-]*|[A-Z][A-Za-z
 
 
 def event_tokens(title):
-    return {token.lower().rstrip(".") for token in EVENT_TOKEN.findall(title or "")}
+    title = re.sub(r"[\u2010-\u2015]", "-", title or "")  # non-breaking and other dashes, e.g. GPT‑6.3
+    return {token.lower().rstrip(".") for token in EVENT_TOKEN.findall(title)}
 
 
 def repeats_news(item, news):

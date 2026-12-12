@@ -21,11 +21,15 @@
   "creator_watchlist": [],
   "discovery_queries": [
     "vibe coding experiment",
-    "AI agent engineering lessons",
     "AI 编程 复盘",
+    "AI agent engineering lessons",
+    "AI 智能体 落地 实战",
     "indie hacker solo founder",
+    "独立开发 一人公司 收入",
     "TikTok Shop seller experiment",
-    "跨境电商 出海 复盘"
+    "Shopee seller tips",
+    "跨境电商 出海 复盘",
+    "AI tools for ecommerce sellers"
   ],
   "sources": [
     {
@@ -234,7 +238,9 @@
         "创业",
         "indie hacker",
         "side project",
-        "startup"
+        "startup",
+        "收入",
+        "副业"
       ]
     },
     {
@@ -251,28 +257,30 @@
         "e-commerce",
         "ecommerce",
         "电商",
-        "shopping"
+        "shopping",
+        "seller",
+        "sellers",
+        "dropshipping",
+        "独立站",
+        "选品",
+        "Shopify"
       ]
     }
   ],
   "topic_min": 2,
   "priority_terms": [
-    "vibe coding",
-    "AI 编程",
-    "Claude Code",
-    "agent",
-    "智能体",
-    "独立开发",
-    "indie",
-    "solo founder",
-    "Shopee",
-    "TikTok Shop",
-    "跨境",
-    "出海",
     "复盘",
+    "实战",
+    "实测",
     "实验",
+    "案例",
     "i built",
-    "i tried"
+    "i tried",
+    "lessons",
+    "case study",
+    "how i"
   ],
-  "news_min_importance": 2
+  "news_min_importance": 2,
+  "discovery_query_limit": 10,
+  "youtube_per_topic": 2
 }

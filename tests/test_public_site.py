@@ -118,6 +118,18 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(len(ids), 15)
         self.assertTrue({"b0", "b1", "b2"} <= set(ids))
 
+    def test_youtube_per_topic_cap_balances_domains(self):
+        coding = [{"id": f"c{i}", "tags": ["ai-coding"], "platform": "YouTube"} for i in range(10)]
+        ecom = [{"id": f"e{i}", "tags": ["ecom"], "platform": "YouTube"} for i in range(3)]
+        indie = [{"id": f"i{i}", "tags": ["indie"], "platform": "YouTube"} for i in range(3)]
+        ids = [r["id"] for r in ideas.choose_candidates(coding + ecom + indie, 15, youtube_max=8, youtube_per_topic=2)]
+        self.assertEqual(sum(i.startswith("c") for i in ids), 2)
+        self.assertEqual(sum(i.startswith("e") for i in ids), 2)
+        self.assertEqual(sum(i.startswith("i") for i in ids), 2)
+
+    def test_dash_variants_still_match_news(self):
+        self.assertTrue(site.repeats_news({"title": "[AINews] GPT-6.3 Astra review"}, [{"title": "Introducing GPT\u20116.3 Astra"}]))
+
     def test_youtube_shorts_are_excluded(self):
         start = END - timedelta(days=7)
         short = {**sample("s", title="3 tests before sharing your app #shorts"), "platform": "YouTube"}
