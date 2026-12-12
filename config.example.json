@@ -150,7 +150,8 @@
       "language": "en",
       "kind": "新闻与官方发布",
       "role": "news",
-      "enabled": true
+      "enabled": true,
+      "first_party": true
     },
     {
       "id": "deepmind",
@@ -159,7 +160,8 @@
       "language": "en",
       "kind": "新闻与官方发布",
       "role": "news",
-      "enabled": true
+      "enabled": true,
+      "first_party": true
     },
     {
       "id": "techcrunch-ai",
@@ -168,7 +170,8 @@
       "language": "en",
       "kind": "新闻与官方发布",
       "role": "news",
-      "enabled": true
+      "enabled": true,
+      "owner": "techcrunch"
     },
     {
       "id": "qbitai",
@@ -186,7 +189,8 @@
       "language": "en",
       "kind": "新闻与官方发布",
       "role": "news",
-      "enabled": true
+      "enabled": true,
+      "owner": "techcrunch"
     }
   ],
   "news_hours": 36,
@@ -282,5 +286,7 @@
   ],
   "news_min_importance": 2,
   "discovery_query_limit": 10,
-  "youtube_per_topic": 2
+  "youtube_per_topic": 2,
+  "news_pool_per_source": 8,
+  "news_pool_max": 40
 }
