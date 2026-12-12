@@ -4,6 +4,14 @@
 
 [GitHub 源代码](https://github.com/zwt-ong/01) · [自动检查](https://github.com/zwt-ong/01/actions/workflows/checks.yml) · [配置指南](docs/SETUP.md) · [API 与本地模型入门](docs/API_AND_MODELS.md)
 
+## 0.9 分板块与标签
+
+参考 AIHOT 的两层分类：
+- **板块（按内容类型，每条只属于一类）**：今日要闻（首页，按重要性与热度的前 10 个事件）、模型发布、产品与工具、行业动态、论文研究、教程与实践、观点（观点卡 + 媒体评论 + 候选）。大模型写摘要时同时给出类别。
+- **标签（可多个）**：领域标签沿用 `topics`（AI 编程 / AI Agent / 独立开发 / 出海电商），公司标签按别名匹配（OpenAI、Anthropic、Google、DeepSeek、阿里、字节等 18 家）。每页顶部可按标签筛选。
+- 新增 14 个新闻信源，参考 AIHOT 开源默认信源：Google Research、Hugging Face、Microsoft Research、NVIDIA、AWS、GitHub、Mistral、BAIR、The Verge、Ars Technica、MIT 科技评论、The Decoder、Import AI，以及 Hacker News 首页（100 分以上）。官方博客标记 `first_party`，同一公司的多个来源用 `owner` 算作一家。
+- 每期最多 60 个事件（`news_max`），候选池 120 条。
+
 ## 0.8 快讯按事件合并、按热度排序
 
 参考开源项目 AIHOT 的思路：快讯先取更大的候选池（每个来源最多 8 条、共 40 条），由大模型把报道同一次发生（官方原文与媒体报道）或其直接进展的条目分到一组；汇总类文章单独成组。模型不可用时，按相同的型号/版本号或 3 个以上相同专有名词合并。每个事件以官方来源（`first_party`）为主条目，热度是参与报道的独立来源数（同一媒体的多个频道用 `owner` 算作一家）。排序分 = 重要性 + 热度加成（最多 +3）。页面显示 🔥 热度和其他来源链接。

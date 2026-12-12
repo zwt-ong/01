@@ -127,6 +127,35 @@ class EventTests(Isolated):
         self.assertEqual(events[1]["heat"], 1)
 
 
+class SectionTests(Isolated):
+    def test_category_is_validated_and_cached(self):
+        rows = [row(1), row(2)]
+        items = [{"i": 0, "title_zh": "新模型", "summary_zh": "发布新模型。", "importance": 4, "category": "model"},
+                 {"i": 1, "title_zh": "某事", "summary_zh": "某事。", "importance": 3, "category": "gossip"}]
+        reply = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"items": items}, ensure_ascii=False)}}]}
+        with patch.object(ideas, "request_json", return_value=reply):
+            news.summarize(rows, NOTRANS)
+        self.assertEqual([r["category"] for r in rows], ["model", "industry"])
+        again = [row(1)]
+        with patch.object(ideas, "request_json") as request:
+            news.summarize(again, NOTRANS)
+        request.assert_not_called()
+        self.assertEqual(again[0]["category"], "model")
+
+    def test_company_tags_use_word_boundaries(self):
+        self.assertEqual(news.companies("OpenAI ships GPT-7 while 黄仁勋 speaks"), ["OpenAI", "NVIDIA"])
+        self.assertEqual(news.companies("A meta-analysis of GPTQ quantization"), [])
+
+    def test_news_lands_on_its_section_page(self):
+        report = {"id": "2026-10-13-ideas", "created": END.isoformat(), "start": END.isoformat(), "end": END.isoformat(), "items": [],
+                  "news": [{"title": "Model X", "title_zh": "模型 X 发布", "summary_zh": "发布。", "category": "model", "importance": 4, "heat": 1,
+                            "tags": ["ai-agent"], "companies": ["OpenAI"], "url": "https://openai.com/x", "published": END.isoformat(), "source_name": "OpenAI"}]}
+        html = site.section_body(report, [], "model", {"ai-agent": "AI Agent"})
+        self.assertIn("模型 X 发布", html)
+        self.assertIn('data-tags="模型发布|AI Agent|OpenAI"', html)
+        self.assertNotIn("模型 X 发布", site.section_body(report, [], "paper", {}))
+
+
 class EndToEndTests(Isolated):
     def test_news_reaches_report_and_site(self):
         personal = {"id": "person", "name": "测试作者", "ok": True, "message": "成功", "count": 1}
@@ -141,7 +170,7 @@ class EndToEndTests(Isolated):
         site.export(out)
         index = (out / "index.html").read_text(encoding="utf-8")
         self.assertIn("OpenAI 发布了一项更新。", index)
-        self.assertIn("快讯", index)
+        self.assertIn("今日要闻", index)
         self.assertNotIn("<img src=x", index)
         self.assertEqual(json.loads((out / "latest.json").read_text(encoding="utf-8"))["news"][0]["source_name"], "TechCrunch AI")
 
