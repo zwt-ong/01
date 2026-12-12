@@ -167,7 +167,8 @@ class LogoTests(unittest.TestCase):
         self.assertIn("domain=openai.com", html)
         self.assertIn("onerror", html)
         self.assertIn("'O'", html)
-        self.assertEqual(site.logo("Nothing to see"), "")
+        self.assertNotIn("<img", site.logo("Nothing to see"))  # empty placeholder keeps cards aligned
+        self.assertEqual(site.logo("Nothing to see", 22), "")
 
 
 class EndToEndTests(Isolated):
