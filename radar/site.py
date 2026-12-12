@@ -112,10 +112,12 @@ def card(item):
 def news_block(news):
     if not news:
         return ""
-    rows = "".join(f'<li><div class="meta">{"<strong>重要</strong>" if int(row.get("importance") or 3) >= 5 else ""}<span>{esc(short_time(row.get("published")))}</span><span>{esc(row.get("source_name"))}</span></div>'
+    rows = "".join(f'<li><div class="meta">{"<strong>重要</strong>" if int(row.get("importance") or 3) >= 5 else ""}{f'<span class="heat">🔥 {int(row.get("heat") or 1)}</span>' if int(row.get("heat") or 1) >= 2 else ""}<span>{esc(short_time(row.get("published")))}</span><span>{esc(row.get("source_name"))}</span></div>'
                    f'<a href="{esc(safe_link(row.get("url")))}" rel="noopener" target="_blank">{esc(row.get("title_zh") or row.get("title"))} ↗</a>'
-                   + (f'<p>{esc(row.get("summary_zh"))}</p>' if row.get("summary_zh") else "") + '</li>' for row in news)
-    return f'<section class="news"><h3 class="section">快讯<small>最近 36 小时 · 新闻与官方发布</small></h3><ul>{rows}</ul></section>'
+                   + (f'<p>{esc(row.get("summary_zh"))}</p>' if row.get("summary_zh") else "")
+                   + (f'<p class="also">共 {int(row.get("heat") or 1)} 家独立来源报道，另见：' + "、".join(f'<a href="{esc(safe_link(o.get("url")))}" rel="noopener" target="_blank">{esc(o.get("name"))}</a>' for o in row.get("also", [])) + '</p>' if row.get("also") else "")
+                   + '</li>' for row in news)
+    return f'<section class="news"><h3 class="section">快讯<small>最近 36 小时 · 同一事件已合并，🔥 表示报道它的独立来源数</small></h3><ul>{rows}</ul></section>'
 
 
 EVENT_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9.\-]*\d[A-Za-z0-9.\-]*|[A-Z][A-Za-z]{3,}")
@@ -129,15 +131,17 @@ def event_tokens(title):
 def repeats_news(item, news):
     """A plain candidate naming the same model/version (e.g. GPT-6.3) or 3+ proper nouns as a news item."""
     mine = event_tokens(item.get("original_title") or item.get("title"))
-    for row in news:
-        shared = mine & event_tokens(row.get("title"))
+    titles = [row.get("title") for row in news]
+    for title in titles:
+        shared = mine & event_tokens(title)
         if any(re.search(r"\d", token) for token in shared) or len(shared) >= 3:
             return True
     return False
 
 
 def public_news(report):
-    return [{key: row.get(key, "") for key in ("title", "title_zh", "summary_zh", "importance", "url", "published", "source_name")} | {"url": safe_link(row.get("url"))}
+    return [{key: row.get(key, "") for key in ("title", "title_zh", "summary_zh", "importance", "heat", "url", "published", "source_name")}
+            | {"also": [{"name": o.get("name", ""), "url": safe_link(o.get("url"))} for o in row.get("also", []) if isinstance(o, dict)]} | {"url": safe_link(row.get("url"))}
             for row in report.get("news", [])]
 
 
@@ -181,7 +185,7 @@ blockquote{margin:0;padding:10px 14px;border-left:2px solid #777;background:#f5f
 .sources{margin-top:28px;font-size:13px;color:var(--muted)}.sources ul{padding-left:18px}.sources li span{margin-left:8px}
 .archive{list-style:none;padding:0}.archive li{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}.archive span{color:var(--muted);font-size:13px}
 .news ul{list-style:none;padding:0;margin:0;background:var(--paper);border:1px solid var(--border);border-radius:10px}.news li{padding:14px 20px;border-bottom:1px solid var(--border)}.news li:last-child{border-bottom:0}
-.news li a{font-weight:600;text-decoration:none}.news li a:hover{text-decoration:underline}.news li p{margin:2px 0 0;font-size:14px;color:#454545}
+.news li a{font-weight:600;text-decoration:none}.news li a:hover{text-decoration:underline}.news li p{margin:2px 0 0;font-size:14px;color:#454545}.news li p.also{font-size:12px;color:var(--muted)}.news li p.also a{font-weight:400;text-decoration:underline}.heat{color:var(--ink);font-weight:600}
 .empty{color:var(--muted)}footer{max-width:860px;margin:0 auto;padding:20px 20px 40px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 @media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}.card{padding:18px}}
 """

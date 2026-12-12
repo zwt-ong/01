@@ -96,6 +96,37 @@ class QualityTests(Isolated):
         self.assertIsNotNone(ideas.candidate({**off, "require_topic": False}, start, END, topics=topics)[0])
 
 
+class EventTests(Isolated):
+    def test_model_groups_are_validated(self):
+        rows = [row(1), row(2), row(3)]
+        reply = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"groups": [[0, 2, 2, 9], [2, "x"]]})}}]}
+        with patch.object(ideas, "request_json", return_value=reply):
+            groups = news.group(rows, {})
+        self.assertEqual(sorted(map(sorted, groups)), [[0, 2], [1]])
+
+    def test_heuristic_fallback_when_model_fails(self):
+        rows = [row(1, title="OpenAI launches GPT-6.3 Astra"), row(2, title="Hands-on with GPT\u20116.3 Astra"), row(3, title="Nvidia earnings beat")]
+        with patch.object(ideas, "request_json", side_effect=OSError("down")):
+            groups = news.group(rows, {})
+        self.assertEqual(sorted(map(sorted, groups)), [[0, 1], [2]])
+
+    def test_heat_counts_owners_and_lifts_ranking(self):
+        official = {**row(1, 5), "source_id": "openai", "source_name": "OpenAI", "title": "Introducing Model-9"}
+        tc_ai = {**row(2, 4), "source_id": "tc-ai", "title": "OpenAI ships Model-9"}
+        tc_shop = {**row(3, 3), "source_id": "tc-shop", "title": "Model-9 for shopping"}
+        qbit = {**row(4, 2), "source_id": "qbit", "source_name": "量子位", "title": "Model-9 发布"}
+        solo = {**row(5, 1), "source_id": "qbit", "source_name": "量子位", "title": "Some funding news"}
+        for r, imp in zip((official, tc_ai, tc_shop, qbit, solo), (4, 3, 3, 3, 4)):
+            r.update(title_zh=r["title"] + "（中）", summary_zh="摘要。", importance=imp)
+        events = news.build_events([official, tc_ai, tc_shop, qbit, solo], [[0, 1, 2, 3], [4]],
+                                   {"tc-ai": "techcrunch", "tc-shop": "techcrunch"}, {"openai"})
+        big = events[0]
+        self.assertEqual(big["source_id"], "openai")   # first-party leads
+        self.assertEqual(big["heat"], 3)               # OpenAI + TechCrunch (two feeds, one owner) + 量子位
+        self.assertEqual(len(big["also"]), 3)
+        self.assertEqual(events[1]["heat"], 1)
+
+
 class EndToEndTests(Isolated):
     def test_news_reaches_report_and_site(self):
         personal = {"id": "person", "name": "测试作者", "ok": True, "message": "成功", "count": 1}
