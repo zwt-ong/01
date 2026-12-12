@@ -1,0 +1,99 @@
+import json
+import os
+import tempfile
+import unittest
+from datetime import timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from radar import core, ideas, news, site
+from tests.test_ideas import END, SOURCE, sample
+
+NOTRANS = {"translation_enabled": False}
+NEWS_SOURCE = {"id": "tc", "name": "TechCrunch AI", "url": "https://techcrunch.com/feed/", "language": "en", "kind": "新闻", "role": "news", "enabled": True}
+
+
+def row(i, hours=1, source="tc", title=None, url=None):
+    return {"id": f"n{i}", "title": title or f"Company {i} launches a new model", "url": url or f"https://techcrunch.com/{i}",
+            "excerpt": f"Excerpt {i}", "published": (END - timedelta(hours=hours)).isoformat(), "source_id": source,
+            "source_name": "TechCrunch AI", "language": "en"}
+
+
+class Isolated(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("RADAR_TEST_TMP"))
+        self.root = Path(self.tmp.name)
+        cfg = {"profile": ideas.PROFILE, "sources": [SOURCE, NEWS_SOURCE], "translation_enabled": False, "youtube_discovery_enabled": False, "max_items": 15}
+        (self.root / "config.example.json").write_text(json.dumps(cfg), encoding="utf-8")
+        self.patches = [patch.object(core, "ROOT", self.root), patch.object(core, "DATA", self.root / "data"),
+                        patch.dict(os.environ, {"RADAR_MODEL_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "sk-test"})]
+        for item in self.patches:
+            item.start()
+
+    def tearDown(self):
+        for item in reversed(self.patches):
+            item.stop()
+        self.tmp.cleanup()
+
+
+class SelectTests(unittest.TestCase):
+    def test_window_dedupe_and_per_source_cap(self):
+        rows = [row(1, 1), row(2, 2), row(3, 50), row(4, 3, url="https://techcrunch.com/1"),
+                row(5, 4, title="Company 2 launches a new model"), row(6, 5), row(7, 6)]
+        chosen = news.select(rows, END - timedelta(hours=36), END, per_source=3, limit=20)
+        self.assertEqual([r["id"] for r in chosen], ["n1", "n2", "n6"])
+
+
+class SummaryTests(Isolated):
+    def reply(self, items):
+        return {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"items": items}, ensure_ascii=False)}}]}
+
+    def test_cloud_summary_is_validated_and_cached(self):
+        rows = [row(1), row(2)]
+        bad_index = {"i": 9, "title_zh": "越界", "summary_zh": "不应使用"}
+        with patch.object(ideas, "request_json", return_value=self.reply([{"i": 0, "title_zh": "公司一发布新模型", "summary_zh": "公司一发布了新模型。"},
+                                                                         {"i": 1, "title_zh": "No Chinese", "summary_zh": "x"}, bad_index])) as request:
+            news.summarize(rows, NOTRANS)
+        self.assertEqual(request.call_count, 1)
+        self.assertEqual(rows[0]["title_zh"], "公司一发布新模型")
+        self.assertEqual(rows[1]["title_zh"], rows[1]["title"])  # fallback keeps the original
+        again = [row(1)]
+        with patch.object(ideas, "request_json") as request:
+            news.summarize(again, NOTRANS)
+        request.assert_not_called()
+        self.assertEqual(again[0]["summary_zh"], "公司一发布了新模型。")
+
+    def test_model_failure_keeps_original_titles(self):
+        rows = [row(1)]
+        with patch.object(ideas, "request_json", side_effect=OSError("down")):
+            news.summarize(rows, NOTRANS)
+        self.assertEqual(rows[0]["title_zh"], rows[0]["title"])
+
+
+class EndToEndTests(Isolated):
+    def test_news_reaches_report_and_site(self):
+        personal = {"id": "person", "name": "测试作者", "ok": True, "message": "成功", "count": 1}
+        evil = row(1, title="<img src=x onerror=alert(1)> OpenAI ships update")
+        reply = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"items": [{"i": 0, "title_zh": "OpenAI 发布更新", "summary_zh": "OpenAI 发布了一项更新。"}]}, ensure_ascii=False)}}]}
+        with patch.object(ideas, "feed_source", return_value=([sample()], personal)), patch.object(core, "now", return_value=END), \
+                patch.object(news, "fetch", return_value=([evil], {"id": "tc", "name": "TechCrunch AI", "ok": True, "count": 1})), \
+                patch.object(ideas, "request_json", return_value=reply):
+            report = core.collect_report(anchor=END, scheduled=False)
+        self.assertEqual(report["news"][0]["title_zh"], "OpenAI 发布更新")
+        out = self.root / "site"
+        site.export(out)
+        index = (out / "index.html").read_text(encoding="utf-8")
+        self.assertIn("OpenAI 发布了一项更新。", index)
+        self.assertIn("快讯", index)
+        self.assertNotIn("<img src=x", index)
+        self.assertEqual(json.loads((out / "latest.json").read_text(encoding="utf-8"))["news"][0]["source_name"], "TechCrunch AI")
+
+    def test_www_and_bare_host_match(self):
+        raw = (b'<rss version="2.0"><channel><title>t</title><item><title>My agent lessons</title><link>https://latent.space/p/a</link>'
+               b'<pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate><description>Body text</description></item></channel></rss>')
+        rows, _ = ideas.parse_primary_feed(raw, {**SOURCE, "url": "https://www.latent.space/feed"})
+        self.assertEqual(len(rows), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

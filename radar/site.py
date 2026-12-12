@@ -16,9 +16,9 @@ from pathlib import Path
 
 from radar import core
 
-SITE_NAME = "01 · 原创观点日报"
-TAGLINE = "每天整理最近 7 天个人创作者在 AI、个人 IP 与创业方向提出的新想法"
-DISCLAIMER = ("观点卡由大模型根据公开原文自动整理，尚未经过人工核对；“新意”是相对常见做法的差异，不代表世界首创。"
+SITE_NAME = "01 · AI 观点与快讯日报"
+TAGLINE = "AI 圈快讯，加上 AI 编程、AI Agent、独立开发与出海电商的新想法"
+DISCLAIMER = ("快讯摘要由大模型根据原标题和订阅源摘要生成，详情以原文为准。观点卡由大模型根据公开原文自动整理，尚未经过人工核对；“新意”是相对常见做法的差异，不代表世界首创。"
               "原文证据只说明作者这样写过，不代表观点已被证实。请以原文为准。")
 MAX_REPORTS = 60
 
@@ -81,7 +81,7 @@ def page(title, body, depth=0):
 <link rel="alternate" type="application/rss+xml" title="{esc(SITE_NAME)}" href="{root}feed.xml">
 </head>
 <body>
-<header class="top"><a class="brand" href="{root}index.html"><span class="mark">01</span><span>原创观点日报<small>{esc(TAGLINE)}</small></span></a>
+<header class="top"><a class="brand" href="{root}index.html"><span class="mark">01</span><span>AI 观点与快讯日报<small>{esc(TAGLINE)}</small></span></a>
 <nav><a href="{root}index.html">最新</a><a href="{root}archive.html">往期</a><a href="{root}feed.xml">RSS</a></nav></header>
 <main>{body}</main>
 <footer><p>{esc(DISCLAIMER)}</p><p>由开源项目 <a href="https://github.com/zwt-ong/01">zwt-ong/01</a> 每天北京时间 00:00 自动生成。</p></footer>
@@ -108,14 +108,30 @@ def card(item):
             f'</dl><p class="status">{esc(idea["status"])}{" · " + esc(idea["model"]) if idea.get("model") else ""}</p></article>')
 
 
+def news_block(news):
+    if not news:
+        return ""
+    rows = "".join(f'<li><div class="meta"><span>{esc(short_time(row.get("published")))}</span><span>{esc(row.get("source_name"))}</span></div>'
+                   f'<a href="{esc(safe_link(row.get("url")))}" rel="noopener" target="_blank">{esc(row.get("title_zh") or row.get("title"))} ↗</a>'
+                   + (f'<p>{esc(row.get("summary_zh"))}</p>' if row.get("summary_zh") else "") + '</li>' for row in news)
+    return f'<section class="news"><h3 class="section">快讯<small>最近 36 小时 · 新闻与官方发布</small></h3><ul>{rows}</ul></section>'
+
+
+def public_news(report):
+    return [{key: row.get(key, "") for key in ("title", "title_zh", "summary_zh", "url", "published", "source_name")} | {"url": safe_link(row.get("url"))}
+            for row in report.get("news", [])]
+
+
 def report_body(report, items):
     ideas = [item for item in items if item.get("idea")]
     others = [item for item in items if not item.get("idea")]
     day = report["id"][:10]
     sources = "".join(f'<li>{esc(s.get("name"))}<span>{"正常" if s.get("ok") else "暂不可用"} · 窗口内 {int(s.get("in_window") or 0)} 条</span></li>'
-                      for s in report.get("source_status", []) if not str(s.get("id", "")).startswith("browser-"))
-    body = (f'<section class="heading"><p class="day">{esc(day)}</p><h1>{len(ideas)} 张观点卡 · {len(others)} 条候选</h1>'
-            f'<p>原始发布窗口：{esc(short_time(report.get("start")))} 至 {esc(short_time(report.get("end")))}（北京时间）</p></section>')
+                      for s in report.get("source_status", []) + report.get("news_status", []) if not str(s.get("id", "")).startswith("browser-"))
+    body = (f'<section class="heading"><p class="day">{esc(day)}</p><h1>{len(report.get("news", []))} 条快讯 · {len(ideas)} 张观点卡 · {len(others)} 条候选</h1>'
+            f'<p>观点卡原始发布窗口：{esc(short_time(report.get("start")))} 至 {esc(short_time(report.get("end")))}（北京时间）</p></section>')
+    body += news_block(public_news(report))
+    body += '<h3 class="section">观点卡<small>根据原文整理的具体想法、依据和用法</small></h3>' if ideas else ""
     body += "".join(card(item) for item in ideas) or '<p class="empty">本期没有原文足以形成观点卡的内容。</p>'
     if others:
         body += '<h3 class="section">其他候选<small>还没有足够的原文整理成观点卡，可以直接打开原文阅读</small></h3>' + "".join(card(item) for item in others)
@@ -144,6 +160,8 @@ blockquote{margin:0;padding:10px 14px;border-left:2px solid #777;background:#f5f
 .section{font-size:16px;margin:32px 0 14px}.section small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .sources{margin-top:28px;font-size:13px;color:var(--muted)}.sources ul{padding-left:18px}.sources li span{margin-left:8px}
 .archive{list-style:none;padding:0}.archive li{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}.archive span{color:var(--muted);font-size:13px}
+.news ul{list-style:none;padding:0;margin:0;background:var(--paper);border:1px solid var(--border);border-radius:10px}.news li{padding:14px 20px;border-bottom:1px solid var(--border)}.news li:last-child{border-bottom:0}
+.news li a{font-weight:600;text-decoration:none}.news li a:hover{text-decoration:underline}.news li p{margin:2px 0 0;font-size:14px;color:#454545}
 .empty{color:var(--muted)}footer{max-width:860px;margin:0 auto;padding:20px 20px 40px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 @media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}.card{padding:18px}}
 """
@@ -182,7 +200,7 @@ def export(out):
         (out / "reports" / f"{day}.html").write_text(page(f"{day} · {SITE_NAME}", report_body(report, items), depth=1), encoding="utf-8")
         if index == 0:
             (out / "index.html").write_text(page(SITE_NAME, report_body(report, items)), encoding="utf-8")
-            (out / "latest.json").write_text(json.dumps({"date": day, "items": items}, ensure_ascii=False, indent=1), encoding="utf-8")
+            (out / "latest.json").write_text(json.dumps({"date": day, "news": public_news(report), "items": items}, ensure_ascii=False, indent=1), encoding="utf-8")
         count = sum(bool(item.get("idea")) for item in items)
         links.append(f'<li><a href="reports/{esc(day)}.html">{esc(day)}</a><span>{count} 张观点卡 · {len(items)} 条</span></li>')
     if not reports:

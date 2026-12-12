@@ -45,9 +45,11 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(rows[0]["published"],"2026-10-08T08:00:00+08:00")
         self.assertEqual(rows[0]["_body"],"Original experiment content")
 
-    def test_repost_and_obvious_sales_excluded_not_creator_business(self):
-        for title in ["邵艾伦切片", "我的付费课程报名", "AI guaranteed income"]:
+    def test_obvious_sales_excluded_and_roundups_now_allowed(self):
+        for title in ["我的付费课程报名", "AI guaranteed income"]:
             self.assertIsNone(ideas.candidate(sample(title=title),END-timedelta(days=7),END)[0])
+        # 2026-12: the personal-originals-only rule was dropped; roundups and clips are kept.
+        self.assertIsNotNone(ideas.candidate(sample(title="AI 编程每周精选"),END-timedelta(days=7),END)[0])
         selected,_ = ideas.candidate({**sample(),"excerpt":"分享实验；付费课程在网站底部"},END-timedelta(days=7),END)
         self.assertIsNotNone(selected)
         self.assertTrue(selected["commercial_note"])

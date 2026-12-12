@@ -3,7 +3,7 @@
   "timezone": "Asia/Shanghai",
   "update_hour": 0,
   "lookback_days": 7,
-  "max_items": 15,
+  "max_items": 20,
   "youtube_max": 8,
   "translation_enabled": true,
   "translation_daily_chars": 4000,
@@ -13,12 +13,257 @@
   "video_text_enabled": false,
   "video_text_limit": 6,
   "local_model": "qwen3:4b",
-  "platform_queries": ["vibe coding", "AI编程 复盘", "独立开发 实战"],
+  "platform_queries": [
+    "vibe coding",
+    "AI编程 复盘",
+    "独立开发 实战"
+  ],
   "creator_watchlist": [],
-  "discovery_queries": ["vibe coding experiment", "AI coding retrospective", "vibe coding 实战", "AI 编程 复盘", "独立开发 产品 验证", "creator business experiment"],
+  "discovery_queries": [
+    "vibe coding experiment",
+    "AI agent engineering lessons",
+    "AI 编程 复盘",
+    "indie hacker solo founder",
+    "TikTok Shop seller experiment",
+    "跨境电商 出海 复盘"
+  ],
   "sources": [
-    {"id":"simon-essays","name":"Simon Willison · 个人文章","creator":"Simon Willison","url":"https://simonwillison.net/atom/entries/","language":"en","kind":"个人原始博客","role":"personal","focus":[],"enabled":true},
-    {"id":"zhangxinxu","name":"张鑫旭 · 个人实践","creator":"张鑫旭","url":"https://www.zhangxinxu.com/wordpress/feed/","language":"zh","kind":"个人原始博客","role":"personal","focus":[],"enabled":true},
-    {"id":"ethan-mollick","name":"Ethan Mollick · One Useful Thing","creator":"Ethan Mollick","url":"https://www.oneusefulthing.org/feed","language":"en","kind":"个人原始博客","role":"personal","focus":[],"enabled":true}
+    {
+      "id": "simon-essays",
+      "name": "Simon Willison · 个人文章",
+      "creator": "Simon Willison",
+      "url": "https://simonwillison.net/atom/entries/",
+      "language": "en",
+      "kind": "个人原始博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "zhangxinxu",
+      "name": "张鑫旭 · 个人实践",
+      "creator": "张鑫旭",
+      "url": "https://www.zhangxinxu.com/wordpress/feed/",
+      "language": "zh",
+      "kind": "个人原始博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "ethan-mollick",
+      "name": "Ethan Mollick · One Useful Thing",
+      "creator": "Ethan Mollick",
+      "url": "https://www.oneusefulthing.org/feed",
+      "language": "en",
+      "kind": "个人原始博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "hamel",
+      "name": "Hamel Husain · AI 工程",
+      "creator": "Hamel Husain",
+      "url": "https://hamel.dev/index.xml",
+      "language": "en",
+      "kind": "个人博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "harper",
+      "name": "Harper Reed · AI 编程与 Agent",
+      "creator": "Harper Reed",
+      "url": "https://harper.blog/index.xml",
+      "language": "en",
+      "kind": "个人博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "latent-space",
+      "name": "Latent Space · AI 工程",
+      "creator": "swyx",
+      "url": "https://www.latent.space/feed",
+      "language": "en",
+      "kind": "个人博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "lilian-weng",
+      "name": "Lilian Weng · Lil'Log",
+      "creator": "Lilian Weng",
+      "url": "https://lilianweng.github.io/index.xml",
+      "language": "en",
+      "kind": "个人博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "eugene-yan",
+      "name": "Eugene Yan · 应用 ML 与 LLM",
+      "creator": "Eugene Yan",
+      "url": "https://eugeneyan.com/rss/",
+      "language": "en",
+      "kind": "个人博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "levels",
+      "name": "Pieter Levels · 独立开发",
+      "creator": "Pieter Levels",
+      "url": "https://levels.io/rss/",
+      "language": "en",
+      "kind": "个人博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "guyskk",
+      "name": "Guyskk · AI 编程与自宅创业",
+      "creator": "guyskk",
+      "url": "https://blog.guyskk.com/feed.xml",
+      "language": "zh",
+      "kind": "个人博客",
+      "role": "personal",
+      "focus": [],
+      "enabled": true
+    },
+    {
+      "id": "openai-news",
+      "name": "OpenAI 官方新闻",
+      "url": "https://openai.com/news/rss.xml",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "deepmind",
+      "name": "Google DeepMind 博客",
+      "url": "https://deepmind.google/blog/rss.xml",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "techcrunch-ai",
+      "name": "TechCrunch · AI",
+      "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "qbitai",
+      "name": "量子位",
+      "url": "https://www.qbitai.com/feed",
+      "language": "zh",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    },
+    {
+      "id": "techcrunch-commerce",
+      "name": "TechCrunch · 电商",
+      "url": "https://techcrunch.com/category/commerce/feed/",
+      "language": "en",
+      "kind": "新闻与官方发布",
+      "role": "news",
+      "enabled": true
+    }
+  ],
+  "news_hours": 36,
+  "news_per_source": 5,
+  "news_max": 20,
+  "topics": [
+    {
+      "id": "ai-coding",
+      "label": "AI 编程",
+      "terms": [
+        "vibe coding",
+        "Claude Code",
+        "Cursor",
+        "Codex",
+        "AI 编程",
+        "AI coding",
+        "编程"
+      ]
+    },
+    {
+      "id": "ai-agent",
+      "label": "AI Agent",
+      "terms": [
+        "agent",
+        "智能体",
+        "eval",
+        "LLM",
+        "RAG",
+        "harness",
+        "大模型"
+      ]
+    },
+    {
+      "id": "indie",
+      "label": "独立开发",
+      "terms": [
+        "indie",
+        "solo",
+        "bootstrap",
+        "独立开发",
+        "一人公司",
+        "SaaS",
+        "MRR",
+        "founder",
+        "创业"
+      ]
+    },
+    {
+      "id": "ecom",
+      "label": "出海电商",
+      "terms": [
+        "Shopee",
+        "TikTok Shop",
+        "Amazon",
+        "亚马逊",
+        "Temu",
+        "跨境",
+        "出海",
+        "e-commerce",
+        "ecommerce",
+        "电商",
+        "shopping"
+      ]
+    }
+  ],
+  "topic_min": 2,
+  "priority_terms": [
+    "vibe coding",
+    "AI 编程",
+    "Claude Code",
+    "agent",
+    "智能体",
+    "独立开发",
+    "indie",
+    "solo founder",
+    "Shopee",
+    "TikTok Shop",
+    "跨境",
+    "出海",
+    "复盘",
+    "实验",
+    "i built",
+    "i tried"
   ]
 }
