@@ -86,6 +86,26 @@ COMPANIES = {
 }
 
 
+COMPANY_DOMAINS = {
+    "OpenAI": "openai.com", "Anthropic": "anthropic.com", "Google": "google.com", "Meta": "meta.com", "Microsoft": "microsoft.com",
+    "NVIDIA": "nvidia.com", "xAI": "x.ai", "Apple": "apple.com", "Amazon": "amazon.com", "DeepSeek": "deepseek.com",
+    "阿里": "qwen.ai", "字节": "bytedance.com", "腾讯": "tencent.com", "Kimi": "kimi.com", "MiniMax": "minimax.io",
+    "智谱": "zhipuai.cn", "Mistral": "mistral.ai", "Hugging Face": "huggingface.co",
+}
+
+
+def primary_company(text):
+    """The company named earliest in the headline, e.g. 'Anthropic ... vs OpenAI' -> Anthropic."""
+    value, best = (text or "").lower(), None
+    for name, aliases in COMPANIES.items():
+        for alias in aliases:
+            pattern = (r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])") if re.fullmatch(r"[a-z0-9 .-]+", alias) else re.escape(alias)
+            match = re.search(pattern, value)
+            if match and (best is None or match.start() < best[0]):
+                best = (match.start(), name)
+    return best[1] if best else ""
+
+
 def companies(text):
     value = (text or "").lower()
     return [name for name, aliases in COMPANIES.items() if core.contains(value, aliases)]

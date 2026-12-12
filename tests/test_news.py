@@ -156,6 +156,20 @@ class SectionTests(Isolated):
         self.assertNotIn("模型 X 发布", site.section_body(report, [], "paper", {}))
 
 
+class LogoTests(unittest.TestCase):
+    def test_primary_company_is_the_first_named(self):
+        self.assertEqual(news.primary_company("Anthropic raises AI research risk, unlike OpenAI"), "Anthropic")
+        self.assertEqual(news.primary_company("隆重推出 GPT-6.3 Astra"), "OpenAI")
+        self.assertEqual(news.primary_company("A new pasta recipe"), "")
+
+    def test_logo_uses_site_icon_with_letter_fallback(self):
+        html = site.logo("Introducing GPT-6.3 Astra")
+        self.assertIn("domain=openai.com", html)
+        self.assertIn("onerror", html)
+        self.assertIn("'O'", html)
+        self.assertEqual(site.logo("Nothing to see"), "")
+
+
 class EndToEndTests(Isolated):
     def test_news_reaches_report_and_site(self):
         personal = {"id": "person", "name": "测试作者", "ok": True, "message": "成功", "count": 1}

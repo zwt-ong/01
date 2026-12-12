@@ -16,7 +16,7 @@ from email.utils import format_datetime
 from pathlib import Path
 
 from radar import core
-from radar.news import CATEGORIES, companies
+from radar.news import CATEGORIES, COMPANY_DOMAINS, companies, primary_company
 
 SECTIONS = [("home", "今日要闻", "index.html")] + [(key, label, f"sections/{key}.html") for key, (label, _) in CATEGORIES.items()]
 HOME_NEWS = 10
@@ -111,6 +111,19 @@ def page(title, body, depth=0, active=None):
 """
 
 
+def logo(title):
+    """Company icon before a headline: the company's own site icon, loaded by the reader's browser.
+    Falls back to the name's first letter when the icon cannot load (e.g. blocked networks)."""
+    name = primary_company(title)
+    domain = COMPANY_DOMAINS.get(name)
+    if not domain:
+        return ""
+    initial = esc(name[:1].upper())
+    src = f"https://www.google.com/s2/favicons?domain={domain}&sz=64"
+    return (f'<span class="logo" title="{esc(name)}"><img src="{esc(src)}" alt="{esc(name)}" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" '
+            f'onerror="this.parentNode.classList.add(\'fallback\');this.parentNode.textContent=\'{initial}\'"></span>')
+
+
 def chips(labels):
     return "".join(f'<span class="chip">{esc(label)}</span>' for label in labels if label)
 
@@ -124,7 +137,7 @@ def card(item, topic_labels=None):
     labels = tag_list("观点卡" if item.get("idea") else "", item.get("tags", []), item.get("companies", []), topic_labels or {})
     head = (f'<div class="meta"><strong>{esc(item["creator"])}</strong><span>{esc(item["source"])}</span>'
             f'<span>{esc(short_time(item["published"]))}</span></div>'
-            f'<h2><a href="{esc(item["url"])}" rel="noopener" target="_blank">{esc(item["title"])} ↗</a></h2>')
+            f'<h2><a href="{esc(item["url"])}" rel="noopener" target="_blank">{logo((item.get("original_title") or "") + " " + (item.get("title") or ""))}{esc(item["title"])} ↗</a></h2>')
     if item["original_title"] and item["original_title"] != item["title"]:
         head += f'<p class="orig">{esc(item["original_title"])}</p>'
     idea = item.get("idea")
@@ -149,7 +162,7 @@ def news_item(row, topic_labels):
     if row.get("also"):
         also = (f'<p class="also">共 {heat} 家独立来源报道，另见：' + "、".join(f'<a href="{esc(safe_link(o.get("url")))}" rel="noopener" target="_blank">{esc(o.get("name"))}</a>' for o in row["also"]) + "</p>")
     return (f'<li data-tags="{esc("|".join(labels))}"><div class="meta">{meta}</div>'
-            f'<a class="title" href="{esc(safe_link(row.get("url")))}" rel="noopener" target="_blank">{esc(row.get("title_zh") or row.get("title"))} ↗</a>'
+            f'<a class="title" href="{esc(safe_link(row.get("url")))}" rel="noopener" target="_blank">{logo((row.get("title") or "") + " " + (row.get("title_zh") or ""))}{esc(row.get("title_zh") or row.get("title"))} ↗</a>'
             + (f'<p>{esc(row.get("summary_zh"))}</p>' if row.get("summary_zh") else "") + also
             + f'<div class="chips">{chips(labels)}</div></li>')
 
@@ -281,6 +294,8 @@ blockquote{margin:0;padding:10px 14px;border-left:2px solid #777;background:#f5f
 .tagbar{display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 18px}.tagbar button{font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--border);border-radius:14px;background:var(--paper);color:#555;cursor:pointer}.tagbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .jump div{display:flex;gap:8px;flex-wrap:wrap}.jump a{padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--paper);text-decoration:none;font-size:14px}.jump b{margin-left:4px}
 .more a{font-size:14px}[hidden]{display:none!important}
+.logo{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:7px;vertical-align:-4px;border-radius:5px;overflow:hidden;background:#fff;border:1px solid var(--border)}
+.logo img{width:16px;height:16px;display:block}.logo.fallback{background:var(--light);font-size:11px;font-weight:700;color:#555}
 .empty{color:var(--muted)}footer{max-width:860px;margin:0 auto;padding:20px 20px 40px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 @media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}.card{padding:18px}}
 """
