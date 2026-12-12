@@ -4,6 +4,7 @@
   "update_hour": 0,
   "lookback_days": 7,
   "max_items": 15,
+  "youtube_max": 8,
   "translation_enabled": true,
   "translation_daily_chars": 4000,
   "youtube_discovery_enabled": true,

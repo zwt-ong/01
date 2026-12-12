@@ -102,5 +102,33 @@ class SiteTests(unittest.TestCase):
         self.assertIn("第一期", (out / "index.html").read_text(encoding="utf-8"))
 
 
+class SelectionTests(unittest.TestCase):
+    def rows(self):
+        videos = [{"id": f"y{i}", "tags": ["cross"], "platform": "YouTube"} for i in range(14)]
+        blogs = [{"id": f"b{i}", "tags": ["cross"], "platform": "个人博客"} for i in range(3)]
+        return videos + blogs  # blogs ranked last, as when video titles match the priority words
+
+    def test_all_blogs_kept_and_youtube_capped(self):
+        ids = [r["id"] for r in ideas.choose_candidates(self.rows(), 15, youtube_max=8)]
+        self.assertTrue({"b0", "b1", "b2"} <= set(ids))
+        self.assertEqual(sum(i.startswith("y") for i in ids), 8)
+
+    def test_no_cap_keeps_previous_behaviour(self):
+        ids = [r["id"] for r in ideas.choose_candidates(self.rows(), 15)]
+        self.assertEqual(len(ids), 15)
+        self.assertTrue({"b0", "b1", "b2"} <= set(ids))
+
+    def test_youtube_shorts_are_excluded(self):
+        start = END - timedelta(days=7)
+        short = {**sample("s", title="3 tests before sharing your app #shorts"), "platform": "YouTube"}
+        row, reason = ideas.candidate(short, start, END)
+        self.assertIsNone(row)
+        self.assertIn("Shorts", reason)
+        normal = {**sample("n", title="I tried vibe coding a full SaaS"), "platform": "YouTube"}
+        self.assertIsNotNone(ideas.candidate(normal, start, END)[0])
+        blog = sample("b", title="关于 #shorts 标签的一次个人实验")
+        self.assertIsNotNone(ideas.candidate(blog, start, END)[0])
+
+
 if __name__ == "__main__":
     unittest.main()
