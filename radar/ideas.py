@@ -195,7 +195,7 @@ def parse_primary_feed(raw, source):
         if source.get("exclude_path") and source["exclude_path"] in urllib.parse.urlsplit(row["url"]).path:
             skipped += 1
             continue
-        result.append({**row, "creator": author, "creator_id": source["id"], "primary_confirmed": True,
+        result.append({**row, "creator": author, "creator_id": source["id"], "primary_confirmed": True, "require_topic": bool(source.get("require_topic")),
                        "body_kind": "作者订阅源文本（可能为节选）", "_body": body,
                        "excerpt": core.clean(body, 400), "timestamp_kind": "published", "platform": "个人博客"})
     return result, skipped
@@ -256,6 +256,8 @@ def candidate(item, start, end, blocked=(), topics=None):
     if item.get("platform") == "YouTube" and SHORTS.search(item["title"] + " " + item.get("excerpt", "")):
         return None, "YouTube Shorts 短视频，信息量不足以形成观点"
     tagged = core.classify(item, topics)
+    if not tagged and item.get("require_topic"):
+        return None, "不属于关注领域"
     tags = tagged["tags"] if tagged else ["cross"]
     score = (tagged["relevance"] if tagged else 0) + (3 if SIGNALS.search(item["title"] + " " + item.get("excerpt", "")) else 0)
     return {**item, "tags": tags, "relevance": score, "commercial_note": "简介有推广信号，需核对观点是否独立" if PROMO.search(item.get("excerpt", "")) else "",

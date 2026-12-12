@@ -125,7 +125,8 @@
       "kind": "个人博客",
       "role": "personal",
       "focus": [],
-      "enabled": true
+      "enabled": true,
+      "require_topic": true
     },
     {
       "id": "guyskk",
@@ -206,9 +207,13 @@
       "label": "AI Agent",
       "terms": [
         "agent",
+        "agents",
+        "agentic",
         "智能体",
         "eval",
+        "evals",
         "LLM",
+        "LLMs",
         "RAG",
         "harness",
         "大模型"
@@ -226,7 +231,10 @@
         "SaaS",
         "MRR",
         "founder",
-        "创业"
+        "创业",
+        "indie hacker",
+        "side project",
+        "startup"
       ]
     },
     {
@@ -265,5 +273,6 @@
     "实验",
     "i built",
     "i tried"
-  ]
+  ],
+  "news_min_importance": 2
 }
