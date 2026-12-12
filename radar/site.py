@@ -7,6 +7,7 @@ transcripts never leave the local database.
 from __future__ import annotations
 
 import html
+import re
 import json
 import os
 import shutil
@@ -111,25 +112,43 @@ def card(item):
 def news_block(news):
     if not news:
         return ""
-    rows = "".join(f'<li><div class="meta"><span>{esc(short_time(row.get("published")))}</span><span>{esc(row.get("source_name"))}</span></div>'
+    rows = "".join(f'<li><div class="meta">{"<strong>重要</strong>" if int(row.get("importance") or 3) >= 5 else ""}<span>{esc(short_time(row.get("published")))}</span><span>{esc(row.get("source_name"))}</span></div>'
                    f'<a href="{esc(safe_link(row.get("url")))}" rel="noopener" target="_blank">{esc(row.get("title_zh") or row.get("title"))} ↗</a>'
                    + (f'<p>{esc(row.get("summary_zh"))}</p>' if row.get("summary_zh") else "") + '</li>' for row in news)
     return f'<section class="news"><h3 class="section">快讯<small>最近 36 小时 · 新闻与官方发布</small></h3><ul>{rows}</ul></section>'
 
 
+EVENT_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9.\-]*\d[A-Za-z0-9.\-]*|[A-Z][A-Za-z]{3,}")
+
+
+def event_tokens(title):
+    return {token.lower().rstrip(".") for token in EVENT_TOKEN.findall(title or "")}
+
+
+def repeats_news(item, news):
+    """A plain candidate naming the same model/version (e.g. GPT-6.3) or 3+ proper nouns as a news item."""
+    mine = event_tokens(item.get("original_title") or item.get("title"))
+    for row in news:
+        shared = mine & event_tokens(row.get("title"))
+        if any(re.search(r"\d", token) for token in shared) or len(shared) >= 3:
+            return True
+    return False
+
+
 def public_news(report):
-    return [{key: row.get(key, "") for key in ("title", "title_zh", "summary_zh", "url", "published", "source_name")} | {"url": safe_link(row.get("url"))}
+    return [{key: row.get(key, "") for key in ("title", "title_zh", "summary_zh", "importance", "url", "published", "source_name")} | {"url": safe_link(row.get("url"))}
             for row in report.get("news", [])]
 
 
 def report_body(report, items):
     ideas = [item for item in items if item.get("idea")]
-    others = [item for item in items if not item.get("idea")]
+    news = report.get("news", [])
+    others = [item for item in items if not item.get("idea") and not repeats_news(item, news)]
     day = report["id"][:10]
     sources = "".join(f'<li>{esc(s.get("name"))}<span>{"正常" if s.get("ok") else "暂不可用"} · 窗口内 {int(s.get("in_window") or 0)} 条</span></li>'
                       for s in report.get("source_status", []) + report.get("news_status", []) if not str(s.get("id", "")).startswith("browser-"))
     body = (f'<section class="heading"><p class="day">{esc(day)}</p><h1>{len(report.get("news", []))} 条快讯 · {len(ideas)} 张观点卡 · {len(others)} 条候选</h1>'
-            f'<p>观点卡原始发布窗口：{esc(short_time(report.get("start")))} 至 {esc(short_time(report.get("end")))}（北京时间）</p></section>')
+            f'<p>更新于 {esc(short_time(report.get("created")))} · 观点卡原始发布窗口：{esc(short_time(report.get("start")))} 至 {esc(short_time(report.get("end")))}（北京时间）</p></section>')
     body += news_block(public_news(report))
     body += '<h3 class="section">观点卡<small>根据原文整理的具体想法、依据和用法</small></h3>' if ideas else ""
     body += "".join(card(item) for item in ideas) or '<p class="empty">本期没有原文足以形成观点卡的内容。</p>'

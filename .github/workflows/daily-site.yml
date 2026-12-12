@@ -2,8 +2,10 @@ name: Daily public site
 
 on:
   schedule:
-    # 16:05 UTC = 00:05 Beijing time. GitHub may start scheduled runs a little late.
+    # 16:05 UTC = 00:05 Beijing: the dated daily report. GitHub may start scheduled runs a little late.
     - cron: '5 16 * * *'
+    # 06:05 / 12:05 / 18:05 Beijing: refresh today's page (mainly news). Cached results are reused.
+    - cron: '5 22,4,10 * * *'
   workflow_dispatch:
 
 permissions:
@@ -36,7 +38,7 @@ jobs:
           RADAR_MODEL_PROVIDER: deepseek
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: python app.py collect ${{ github.event_name == 'schedule' && '--scheduled' || '' }}
+        run: python app.py collect ${{ github.event.schedule == '5 16 * * *' && '--scheduled' || '' }}
 
       - name: Build static site
         if: always()

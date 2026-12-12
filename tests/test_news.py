@@ -70,6 +70,32 @@ class SummaryTests(Isolated):
         self.assertEqual(rows[0]["title_zh"], rows[0]["title"])
 
 
+class QualityTests(Isolated):
+    def test_importance_sorts_and_filters(self):
+        rows = [row(1, 1), row(2, 2), row(3, 3)]
+        items = [{"i": 0, "title_zh": "小更新", "summary_zh": "小更新。", "importance": 2},
+                 {"i": 1, "title_zh": "重磅发布", "summary_zh": "重磅。", "importance": 5},
+                 {"i": 2, "title_zh": "无关内容", "summary_zh": "无关。", "importance": 1}]
+        reply = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"items": items}, ensure_ascii=False)}}]}
+        with patch.object(news, "fetch", return_value=(rows, {"id": "tc", "name": "TechCrunch AI", "ok": True})), patch.object(ideas, "request_json", return_value=reply):
+            result, _ = news.collect({"sources": [NEWS_SOURCE], "translation_enabled": False}, END)
+        self.assertEqual([r["title_zh"] for r in result], ["重磅发布", "小更新"])
+
+    def test_candidate_repeating_a_news_event_is_hidden(self):
+        news_rows = [{"title": "OpenAI launches GPT-6.3 Astra"}]
+        self.assertTrue(site.repeats_news({"title": "[AINews] GPT-6.3 Astra is here"}, news_rows))
+        self.assertFalse(site.repeats_news({"title": "My notes on OpenAI evals"}, news_rows))
+
+    def test_require_topic_source_drops_off_topic_posts(self):
+        start = END - timedelta(days=7)
+        topics = [{"id": "indie", "label": "独立开发", "terms": ["indie", "SaaS"]}]
+        off = {**sample("w", title="I cancelled my fitness tracker subscription"), "require_topic": True, "excerpt": ""}
+        on = {**sample("s", title="How my SaaS reached profit"), "require_topic": True, "excerpt": ""}
+        self.assertIsNone(ideas.candidate(off, start, END, topics=topics)[0])
+        self.assertIsNotNone(ideas.candidate(on, start, END, topics=topics)[0])
+        self.assertIsNotNone(ideas.candidate({**off, "require_topic": False}, start, END, topics=topics)[0])
+
+
 class EndToEndTests(Isolated):
     def test_news_reaches_report_and_site(self):
         personal = {"id": "person", "name": "测试作者", "ok": True, "message": "成功", "count": 1}
