@@ -128,7 +128,7 @@ def page(title, body, depth=0, active=None):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(TAGLINE)}">
-<script>try{{var t=localStorage.getItem('theme01');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem('theme01');document.documentElement.dataset.theme=t==='dark'?'dark':'light';}}catch(e){{}}</script>
 <link rel="stylesheet" href="{root}style.css?v={STYLE_VERSION}">
 <link rel="alternate" type="application/rss+xml" title="{esc(SITE_NAME)}" href="{root}feed.xml">
 </head>
