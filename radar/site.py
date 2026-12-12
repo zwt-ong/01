@@ -294,7 +294,8 @@ blockquote{margin:0;padding:10px 14px;border-left:2px solid #777;background:#f5f
 .tagbar{display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 18px}.tagbar button{font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--border);border-radius:14px;background:var(--paper);color:#555;cursor:pointer}.tagbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .jump div{display:flex;gap:8px;flex-wrap:wrap}.jump a{padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--paper);text-decoration:none;font-size:14px}.jump b{margin-left:4px}
 .more a{font-size:14px}[hidden]{display:none!important}
-.logo{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:7px;vertical-align:-4px;border-radius:5px;overflow:hidden;background:#fff;border:1px solid var(--border)}
+.news li a.title,.card h2 a{display:inline-flex;align-items:flex-start;gap:8px}
+.logo{flex:none;margin-top:calc((1lh - 20px) / 2);display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;overflow:hidden;background:#fff;border:1px solid var(--border)}
 .logo img{width:16px;height:16px;display:block}.logo.fallback{background:var(--light);font-size:11px;font-weight:700;color:#555}
 .empty{color:var(--muted)}footer{max-width:860px;margin:0 auto;padding:20px 20px 40px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 @media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}.card{padding:18px}}
