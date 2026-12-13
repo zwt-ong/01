@@ -99,6 +99,24 @@ class SiteTests(unittest.TestCase):
         self.assertIn(day, (out / "archive.html").read_text(encoding="utf-8"))
         self.assertIn("<item>", (out / "feed.xml").read_text(encoding="utf-8"))
 
+    def test_late_daily_report_does_not_hide_newer_day(self):
+        # 2026-12-13: the 00:05 daily report for the previous day started 14 hours late, after
+        # that day's live page. The homepage must still show the newest day.
+        item = {**sample("a"), "_body": "短"}
+        status = {"id": "person", "name": "测试作者", "ok": True, "message": "成功", "count": 1}
+        late = END + timedelta(hours=5)
+        with patch.object(ideas, "feed_source", return_value=([item], status)), \
+                patch.object(ideas, "request_json", return_value=deepseek_reply({"supported": True, "issues": ""})):
+            with patch.object(core, "now", return_value=END):
+                live = core.collect_report(anchor=END)
+            with patch.object(core, "now", return_value=late):
+                daily = core.collect_report(anchor=late, scheduled=True)
+        self.assertGreater(live["id"][:10], daily["id"][:10])
+        self.assertEqual([r["id"] for r in site.public_reports()], [live["id"], daily["id"]])
+        out = self.root / "site"
+        site.export(out)
+        self.assertEqual(json.loads((out / "latest.json").read_text(encoding="utf-8"))["date"], live["id"][:10])
+
     def test_empty_database_still_builds(self):
         out = self.root / "site"
         self.assertEqual(site.export(out)["reports"], 0)
