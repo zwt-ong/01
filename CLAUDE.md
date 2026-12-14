@@ -1,13 +1,14 @@
 # CLAUDE.md — 01 · AI 日报
 
-Context for Claude Code. Written 2026-12-12 as a handoff from a claude.ai chat in which most of the public-site work below was built.
+Context for Claude Code. Written 2026-12-12 as a handoff from a claude.ai chat in which most of the public-site work below was built; updated 2026-12-14.
 
 ## Who and how
 
 - Owner: Zhang Weitong (GitHub `zwt-ong`), software-engineering student. **Reply in Chinese.**
 - He wants to be guided **step by step, with the purpose and reason of each step explained**, and to see results (screenshots, links) rather than descriptions.
 - Workflow used so far: work on a branch → push → open a PR into `main` → wait for the `Verify` check → he merges → he runs **Actions → Daily public site → Run workflow** → check https://zwt-ong.github.io/01/ .
-- Never put secrets in code or config. Keys live only in GitHub Actions secrets: `DEEPSEEK_API_KEY` (required), `YOUTUBE_API_KEY` (optional).
+- Never put secrets in code or config. Keys live only in GitHub Actions secrets: `DEEPSEEK_API_KEY` (required), `YOUTUBE_API_KEY` (optional). A fine-grained GitHub token (repo `01` only, Actions read/write) lives only in the cron-job.org jobs.
+- Local clone: `C:\Users\z1880\code\01`. Desktop shortcut "01" opens the public site (icon `C:\Users\z1880\code\01.ico`, outside the repo).
 
 ## What the project is
 
@@ -24,13 +25,13 @@ Pipeline: feeds/YouTube → candidate filter and selection (`radar/ideas.py`) �
 - `radar/news.py` — news fetch, summarize/score/categorize (cached in `news_cache`, key prefix `v3|`), event grouping (model + heuristic fallback), company tags (`COMPANIES`, `COMPANY_DOMAINS`, `primary_company`).
 - `radar/site.py` — all HTML/CSS/JS for the public site. Three-column layout, black-and-white only (colour emoji and company icons are allowed), light by default, dark toggle stored in localStorage, client-side search and tag filter, glitch “01” logo with scanlines, `STYLE_VERSION` hash on `style.css`.
 - `config.example.json` — what GitHub Actions uses: 10 personal blogs, 19 news feeds, 10 YouTube queries, 4 topics (AI 编程 / AI Agent / 独立开发 / 出海电商), `news_max` 60, etc.
-- `.github/workflows/daily-site.yml` — 00:05 Beijing daily report (`--scheduled`), refresh at 06:05 / 12:05 / 18:05; SQLite `data/` kept in the Actions cache.
+- `.github/workflows/daily-site.yml` — triggered on time by **cron-job.org** (account owned by the user) calling the `workflow_dispatch` API: 00:00 Beijing with input `daily=true` → yesterday's dated report (`--scheduled`); 06:00 / 12:00 / 18:00 refresh today's page. GitHub's own `schedule` stays at :37 as a backup only (it skipped every run on 2026-12-14). SQLite `data/` kept in the Actions cache. Setup steps: `docs/SETUP.md` §七.
 - `docs/DEVLOG.md` — decision log; append an entry for each change. `README.md` sections 0.5–0.9 describe the public site.
 
 ## Commands
 
 ```sh
-python -m unittest discover -s tests      # 113 tests, must stay green
+python -m unittest discover -s tests      # 114 tests, must stay green
 python app.py collect                     # live report (needs network; DeepSeek if RADAR_MODEL_PROVIDER=deepseek)
 python app.py export --out site           # build the static site from data/
 ```
@@ -44,10 +45,18 @@ python app.py export --out site           # build the static site from data/
 
 ## Known limits / gotchas
 
+- GitHub's own cron is unreliable for this repo (hours late or skipped). Don't rely on it; the cron-job.org jobs are the real schedule. If they start failing with 401, the GitHub token expired: the user regenerates it and replaces the `Authorization` header in all 4 jobs.
+- `site.public_reports()` orders pages by report **day**, newest run per day wins (a late daily report once pushed the newer day off the homepage, fixed in PR #14).
+- Import AI (`importai.substack.com/feed`) shows “暂不可用” on the site although it loads fine locally; probably Substack blocking GitHub runner IPs. Not investigated further.
+
 - `github.io` and Google favicons are often unreachable from mainland China without a VPN.
 - Some feeds were not verifiable before shipping (The Verge, The Decoder, NVIDIA); check “本期信息来源” at the bottom of the site.
 - YouTube candidates have only title + description, so they never become idea cards.
 - Event grouping by heuristic can occasionally hide or merge the wrong item.
+
+## Change history
+
+PRs #1–#12 built the public site (DeepSeek, static export, news section, scoring, event merging, sections and tags, company icons, three-column black-and-white UI, light default, glitch logo). #13 added this file. #14 homepage shows newest day. #15 on-time updates at 00/06/12/18 via cron-job.org. Details per change in `docs/DEVLOG.md`.
 
 ## Ideas discussed but not built
 
