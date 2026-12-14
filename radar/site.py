@@ -144,7 +144,7 @@ def page(title, body, depth=0, active=None):
 <main>{body}</main>
 <aside class="rail">{rail}</aside>
 </div>
-<footer><p>{esc(DISCLAIMER)}</p><p>由开源项目 <a href="https://github.com/zwt-ong/01">zwt-ong/01</a> 自动生成：每天北京时间 00:37 出日报，06:37、12:37、18:37 刷新。</p></footer>
+<footer><p>{esc(DISCLAIMER)}</p><p>由开源项目 <a href="https://github.com/zwt-ong/01">zwt-ong/01</a> 自动生成：每天北京时间 00:00 出日报，06:00、12:00、18:00 刷新。</p></footer>
 {SCRIPT}
 </body>
 </html>

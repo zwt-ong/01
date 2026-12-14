@@ -81,3 +81,25 @@
 ```
 
 `topic_min` 让每个方向在今日雷达里至少占这么多条（该方向有候选时），避免优先词把某个方向整个挤掉。不填为 0，即不预留。修改后重启 01 生效。
+
+## 七、公开网站准时更新（cron-job.org）
+
+GitHub 自带的定时任务经常推迟几个小时或直接跳过，所以改由免费的 cron-job.org 准时调用 GitHub 接口，效果等于手动点 **Run workflow**。GitHub 自带的定时任务保留，晚 37 分钟作为备用。
+
+1. **GitHub 密钥**：头像 → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。
+   - Repository access 选 **Only select repositories** → `01`。
+   - Permissions → Repository permissions → **Actions** 选 **Read and write**，其余不动。
+   - 生成后复制，只粘贴到 cron-job.org，不要写进代码或发给任何人。到期后重新生成并替换。
+2. **cron-job.org**：新建 4 个任务，时区都选 `Asia/Shanghai`：
+
+| 名称 | 时间 | 请求正文 |
+|---|---|---|
+| 01 日报 | 每天 00:00 | `{"ref":"main","inputs":{"daily":"true"}}` |
+| 01 刷新 06 | 每天 06:00 | `{"ref":"main"}` |
+| 01 刷新 12 | 每天 12:00 | `{"ref":"main"}` |
+| 01 刷新 18 | 每天 18:00 | `{"ref":"main"}` |
+
+   - 网址：`https://api.github.com/repos/zwt-ong/01/actions/workflows/daily-site.yml/dispatches`
+   - 方法：**POST**
+   - 请求头：`Authorization: Bearer 你的密钥`、`Accept: application/vnd.github+json`、`X-GitHub-Api-Version: 2022-11-28`
+   - 成功时 GitHub 返回 **204**（没有内容），Actions 页面会出现一条 workflow_dispatch 运行记录。
