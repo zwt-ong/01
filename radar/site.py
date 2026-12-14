@@ -46,20 +46,17 @@ def public_reports():
     from radar.ideas import PROFILE, decorate
     with core.connection() as db:
         rows = db.execute("SELECT payload FROM reports ORDER BY created DESC").fetchall()
-    result, seen = [], set()
+    by_day = {}
     for (payload,) in rows:
         report = json.loads(payload)
         if report.get("profile") != PROFILE or not report.get("source_success"):
             continue
-        # One page per report day; the newest run of a day wins.
-        day = report["id"][:10]
-        if day in seen:
-            continue
-        seen.add(day)
-        result.append(decorate(report))
-        if len(result) >= MAX_REPORTS:
-            break
-    return result
+        # One page per report day; the newest run of a day wins (rows are newest first).
+        by_day.setdefault(report["id"][:10], report)
+    # Newest day first. A daily report that GitHub started hours late is created after
+    # the next day's live page, so ordering by creation time would put the older day on top.
+    days = sorted(by_day, reverse=True)[:MAX_REPORTS]
+    return [decorate(by_day[day]) for day in days]
 
 
 def public_item(row):
@@ -147,7 +144,7 @@ def page(title, body, depth=0, active=None):
 <main>{body}</main>
 <aside class="rail">{rail}</aside>
 </div>
-<footer><p>{esc(DISCLAIMER)}</p><p>由开源项目 <a href="https://github.com/zwt-ong/01">zwt-ong/01</a> 自动生成：每天北京时间 00:05 出日报，06:05、12:05、18:05 刷新。</p></footer>
+<footer><p>{esc(DISCLAIMER)}</p><p>由开源项目 <a href="https://github.com/zwt-ong/01">zwt-ong/01</a> 自动生成：每天北京时间 00:00 出日报，06:00、12:00、18:00 刷新。</p></footer>
 {SCRIPT}
 </body>
 </html>
